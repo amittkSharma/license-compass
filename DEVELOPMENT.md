@@ -12,12 +12,12 @@ Node 22 or newer.
 
 ## Golden tests
 
-`test/golden/golden.test.ts` runs 10 representative npm-license-tracker 4.1 command lines on projects built
+`test/golden/golden.test.ts` runs 10 representative npm-license-tracker 4.1.1 command lines on projects built
 offline (npm, an npm workspace monorepo, pnpm, Yarn Plug'n'Play) and compares the exit code, the console
 output and every report file with the recordings in `test/golden/snapshots/`. Temporary folders and dates
 are replaced by `{ROOT}`, `{OUT}`, `{RUN-TIME}`, `{DATE}` and `{TIMESTAMP}`.
 
-They were recorded from npm-license-tracker 4.1.0 (installed from its git tag as a devDependency). From
+They were recorded from npm-license-tracker 4.1.1 (installed from its git tag as a devDependency). From
 phase 2 on they run against the license-compass CLI and must still pass, so moving the code in can't change
 what users get without someone noticing. Point them at another CLI with `GOLDEN_BIN=/path/to/cli.js npm test`.
 
@@ -26,10 +26,6 @@ Re-record only when a change is intended, and review the diff of the snapshot fi
 ```sh
 npm run test:golden:update
 ```
-
-Known difference to fix in phase 2: in tracker 4.1 the JSON of a Yarn Plug'n'Play scan lists packages in the
-order their archives were read, which changes between runs. Case 09 therefore compares packages regardless
-of order (`anyPackageOrder`); remove that once the order is fixed.
 
 ## Dependency review (phase 1)
 

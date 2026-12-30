@@ -57,7 +57,7 @@
     "@biomejs/biome": "^2.5.15",
     "@types/node": "^22.20.8",
     "fflate": "^0.8.4",
-    "npm-license-tracker": "github:amittkSharma/npm-license-tracker#v4.1.0",
+    "npm-license-tracker": "github:amittkSharma/npm-license-tracker#v4.1.1",
     "publint": "^0.3.25",
     "tsup": "^9.0.0",
     "typescript": "^5.9.3",

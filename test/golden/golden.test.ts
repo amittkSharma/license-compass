@@ -1,5 +1,5 @@
 /**
- * Golden tests: 10 representative npm-license-tracker 4.1 command lines, recorded once from the real
+ * Golden tests: 10 representative npm-license-tracker 4.1.1 command lines, recorded once from the real
  * tracker and kept as files under `snapshots/`. Phase 2 points GOLDEN_BIN at the license-compass CLI;
  * the same snapshots must then still match (apart from documented changes).
  *
@@ -16,7 +16,7 @@ import { makeFixture, makePnpmProject, makePnpProject, makeTree, writeJson } fro
 
 const exec = promisify(execFile);
 const require = createRequire(import.meta.url);
-/** The CLI under test: npm-license-tracker 4.1 until license-compass has its own. */
+/** The CLI under test: npm-license-tracker 4.1.1 until license-compass has its own. */
 const BIN =
   process.env.GOLDEN_BIN ??
   join(require.resolve('npm-license-tracker/package.json'), '..', 'dist/bin/npm-tracker.js');
@@ -62,11 +62,6 @@ interface Case {
   project: () => string;
   /** CLI arguments; `out` is an empty folder for the reports */
   args: (root: string, out: string) => string[];
-  /**
-   * Compare the JSON report's packages regardless of order. Only for tracker 4.1's Yarn Plug'n'Play
-   * scan, whose package order depends on which archive is read first. Phase 2 sorts them; then remove this.
-   */
-  anyPackageOrder?: boolean;
   /** Files to add to the project before the run (relative path → JSON) */
   files?: (root: string) => Record<string, unknown>;
 }
@@ -175,7 +170,6 @@ const CASES: Case[] = [
   },
   {
     name: '09-yarn-pnp-production',
-    anyPackageOrder: true,
     project: () =>
       makePnpProject({
         prod: ['a'],
@@ -228,7 +222,7 @@ function normalizer(root: string, out: string): (text: string) => string {
   };
 }
 
-describe('npm-license-tracker 4.1 behaviour', () => {
+describe('npm-license-tracker 4.1.1 behaviour', () => {
   test.each(CASES)('$name', async (c) => {
     const root = c.project();
     for (const [file, data] of Object.entries(c.files?.(root) ?? {}))
@@ -254,18 +248,9 @@ describe('npm-license-tracker 4.1 behaviour', () => {
       ].join('\n\n'),
     ).toMatchFileSnapshot(join(dir, '_run.txt'));
     for (const file of files) {
-      let text = readFileSync(join(reportsAt, file), 'utf8');
-      if (c.anyPackageOrder && file.endsWith('.json')) {
-        const report = JSON.parse(text);
-        const { packages } = report.license;
-        report.license.packages = Object.fromEntries(
-          Object.keys(packages)
-            .sort()
-            .map((key) => [key, packages[key]]),
-        );
-        text = `${JSON.stringify(report, null, 2)}\n`;
-      }
-      await expect(clean(text)).toMatchFileSnapshot(join(dir, clean(file)));
+      await expect(clean(readFileSync(join(reportsAt, file), 'utf8'))).toMatchFileSnapshot(
+        join(dir, clean(file)),
+      );
     }
   });
 });
