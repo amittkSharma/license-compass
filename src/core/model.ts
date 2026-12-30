@@ -15,6 +15,22 @@ export interface PackageEntry {
   dependencyType: 'direct' | 'transitive';
 }
 
+/** The report's key for a package: `name:version`, with any slash in the name (a scope) made a `-`. */
+export const reportKey = (name: string, version: string): string =>
+  `${name.replace(/[\\/]/g, '-')}:${version}`;
+
+/** Why a package is installed: the shortest chain from the project to it. */
+export interface DependencyChain {
+  /** The project (or workspace member) first, then `name@version` of each package down to this one */
+  path: string[];
+  /** Whether the chain starts at a dependency the project needs at run time, not a devDependency */
+  production: boolean;
+}
+
+/** `app → kit@1.4.0 → lib@2.1.0 (production)` */
+export const formatChain = (chain: DependencyChain): string =>
+  `${chain.path.join(' → ')} (${chain.production ? 'production' : 'development'})`;
+
 /** The JSON report, and the input of every other format. */
 export interface LicenseReport {
   license: {

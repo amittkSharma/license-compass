@@ -1,11 +1,12 @@
 import { relative, resolve, sep } from 'node:path';
-import type { LicenseReport } from '../core/model';
+import type { DependencyChain, LicenseReport } from '../core/model';
 import type { PackageManagerInfo } from '../core/package-manager';
 import type { ScanGap } from '../core/scan-gaps';
+import { dependencyChains } from './chains';
 import { readClarificationKeys, unusedClarifications } from './clarifications';
 import { findScanGaps, type Manifest, productionPackages } from './completeness';
 import { completeScan, type ScanDirectory } from './completion';
-import { installedCopies, realPath } from './fs';
+import { installedCopies, readPackageJson, realPath } from './fs';
 import { buildReport, withPreferredCopies } from './inventory';
 import { detectPackageManager } from './package-manager';
 import { scanPnp } from './pnp';
@@ -29,6 +30,8 @@ export interface ScanResult {
   members: number;
   /** Problems that don't make the report wrong, such as a clarification that matched nothing */
   warnings: string[];
+  /** Why a package (by report key) is installed; undefined when that can't be told */
+  why(key: string): DependencyChain | undefined;
 }
 
 /** What the scan of the packages produced, before it becomes a report. */
@@ -78,6 +81,16 @@ export async function scanProject(path: string, options: ScanOptions = {}): Prom
     packageManager,
     members,
   });
+  let chains: Map<string, DependencyChain> | undefined;
+  const why = (key: string): DependencyChain | undefined => {
+    // ponytail: no chains for Plug'n'Play yet (its packages live in zip archives); read .pnp.cjs if asked
+    if (packageManager.layout === 'pnp') return undefined;
+    chains ??= dependencyChains([
+      { name: project.name, dir: path, declared: project.declared },
+      ...members.map((m) => ({ ...m, name: readPackageJson(m.dir)?.name ?? m.label })),
+    ]);
+    return chains.get(key);
+  };
   return {
     projectName: project.name,
     report,
@@ -85,6 +98,7 @@ export async function scanProject(path: string, options: ScanOptions = {}): Prom
     gaps,
     members: members.length,
     warnings: unusedClarifications(clarified, installed, options.excludePackages),
+    why,
   };
 }
 

@@ -74,7 +74,10 @@ export async function run(given: RunOptions, log: Log = console): Promise<RunRes
 
   const { report } = scan;
   // checked now, because the HTML and JUnit reports show the result, but enforced after writing them
-  const violations = checkLicensePolicy(report.license.packages, rules);
+  const violations = checkLicensePolicy(report.license.packages, rules).map((v) => {
+    const why = scan.why(v.package);
+    return why ? { ...v, why } : v;
+  });
   const meta = {
     projectName: scan.projectName,
     generatedAt: new Date(),

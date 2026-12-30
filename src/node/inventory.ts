@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import type { LicenseReport, PackageEntry } from '../core/model';
+import { type LicenseReport, type PackageEntry, reportKey } from '../core/model';
 import type { PackageManagerInfo } from '../core/package-manager';
 import type { Manifest } from './completeness';
 import { preferredCopy, realPath, resolveInstalled, samePlaceIn } from './fs';
@@ -125,7 +125,7 @@ export function buildReport(input: InventoryInput): LicenseReport {
       'publisher contact information': provided(info.email) ?? downloadUrl,
       dependencyType: isDirect(key, info) ? 'direct' : 'transitive',
     };
-    packages[`${entry['package name']}:${entry['package version']}`] = entry;
+    packages[reportKey(entry['package name'], entry['package version'])] = entry;
   }
   return { license: { path, ...(packageManager && { packageManager }), packages } };
 }

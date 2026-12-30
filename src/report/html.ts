@@ -1,4 +1,4 @@
-import type { LicenseReport, PackageEntry } from '../core/model';
+import { formatChain, type LicenseReport, type PackageEntry } from '../core/model';
 import { describePackageManager, describePackageManagerDetails } from '../core/package-manager';
 import { ruleText } from '../core/policy';
 import {
@@ -192,7 +192,7 @@ export function renderHtmlReport(report: LicenseReport, meta: ReportMeta): strin
     ? `<section class="panel violations" aria-label="License policy violations"><h2>License policy violated by ${violations.length} package(s)</h2><ul>${violations
         .map(
           (v) =>
-            `<li><b>${escapeHtml(v.package)}</b> (${escapeHtml(v.licenses)}): ${ruleText[v.rule]}</li>`,
+            `<li><b>${escapeHtml(v.package)}</b> (${escapeHtml(v.licenses)}): ${ruleText[v.rule]}${v.why ? `<br>why: ${escapeHtml(formatChain(v.why))}` : ''}</li>`,
         )
         .join('')}</ul></section>`
     : '';

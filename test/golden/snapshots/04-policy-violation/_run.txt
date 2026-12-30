@@ -17,3 +17,4 @@ Policy: failed, 1 package
 stderr:
 Error: License policy violated by 1 package(s):
   baz:3.0.0 (Apache-2.0): not allowed by the onlyAllow list
+    why: fx → baz@3.0.0 (development)

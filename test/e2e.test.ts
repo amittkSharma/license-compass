@@ -332,7 +332,13 @@ test('programmatic API: policy failures reject with a LicensePolicyError carryin
   await assert.rejects(run({ path: root, failOn: ['Apache-2.0'] }), (err) => {
     assert.ok(err instanceof LicensePolicyError);
     assert.deepEqual(err.violations, [
-      { package: 'baz:3.0.0', licenses: 'Apache-2.0', rule: 'failOn' },
+      {
+        package: 'baz:3.0.0',
+        licenses: 'Apache-2.0',
+        rule: 'failOn',
+        // baz is a devDependency of the fixture project, fx
+        why: { path: ['fx', 'baz@3.0.0'], production: false },
+      },
     ]);
     return true;
   });

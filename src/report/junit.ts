@@ -1,4 +1,4 @@
-import type { LicenseReport } from '../core/model';
+import { formatChain, type LicenseReport } from '../core/model';
 import { packageManagerVersion } from '../core/package-manager';
 import { ruleText } from '../core/policy';
 import {
@@ -69,7 +69,7 @@ export function renderJUnitReport(report: LicenseReport, meta: ReportMeta): stri
   const cases = rows
     .map(({ key, entry, violation: v }) => {
       const failure = v
-        ? `\n      <failure message="${escapeXml(`${ruleText[v.rule]}: ${v.licenses}`)}" type="LicensePolicyViolation">${escapeText(`${key} (${v.licenses}): ${ruleText[v.rule]}`)}</failure>`
+        ? `\n      <failure message="${escapeXml(`${ruleText[v.rule]}: ${v.licenses}`)}" type="LicensePolicyViolation">${escapeText(`${key} (${v.licenses}): ${ruleText[v.rule]}${v.why ? `\nwhy: ${formatChain(v.why)}` : ''}`)}</failure>`
         : '';
       const out = REPORT_FIELDS.map((f) => `${f}: ${oneLine(entry[f])}`).join('\n');
       return `    <testcase classname="${escapeXml(entry.licenses)}" name="${escapeXml(`${entry['package name']}@${entry['package version']}`)}" time="0">${failure}

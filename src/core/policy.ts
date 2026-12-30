@@ -1,4 +1,4 @@
-import type { PackageEntry } from './model';
+import { type DependencyChain, formatChain, type PackageEntry } from './model';
 import { licenseLabel } from './report-model';
 
 interface PolicyRules {
@@ -13,6 +13,8 @@ export interface PolicyViolation {
   package: string;
   licenses: string;
   rule: 'failOn' | 'onlyAllow';
+  /** How the project depends on the package, when the scan could tell */
+  why?: DependencyChain;
 }
 
 /** Human wording of each rule, shared by the error message and every report. */
@@ -27,7 +29,10 @@ export class LicensePolicyError extends Error {
   readonly outputFolder?: string;
 
   constructor(violations: PolicyViolation[], outputFolder?: string) {
-    const lines = violations.map((v) => `  ${v.package} (${v.licenses}): ${ruleText[v.rule]}`);
+    const lines = violations.map(
+      (v) =>
+        `  ${v.package} (${v.licenses}): ${ruleText[v.rule]}${v.why ? `\n    why: ${formatChain(v.why)}` : ''}`,
+    );
     super(`License policy violated by ${violations.length} package(s):\n${lines.join('\n')}`);
     this.name = 'LicensePolicyError';
     this.violations = violations;

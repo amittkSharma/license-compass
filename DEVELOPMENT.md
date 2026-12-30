@@ -34,16 +34,18 @@ output and every report file with the recordings in `test/golden/snapshots/`. Te
 are replaced by `{ROOT}`, `{OUT}`, `{RUN-TIME}`, `{DATE}` and `{TIMESTAMP}`.
 
 They were recorded from npm-license-tracker 4.1.1. The devDependency is now 4.1.3 (installed from its git tag),
-whose fixes don't touch these cases, so it still matches every recording but the two below. Since
+whose fixes don't touch these cases, so it still matches every recording but the three below. Since
 phase 2 they run the license-compass CLI from source, so moving code around can't change what users get
 without someone noticing. Point them at another CLI with `GOLDEN_BIN=/path/to/cli.js npm test`.
 
-Two recordings differ from 4.1.1 on purpose:
+Three recordings differ from 4.1.1 on purpose:
 
 1. `06-config-file`: a config file with npm-license-tracker's name (`license-tracker.json`, or a
    `"licenseTracker"` key in package.json) still works, but a notice on stderr asks for a rename.
 2. `10-incomplete-scan`: an incomplete scan exits with 2, not 1, so a pipeline can tell
    "the install is broken" from "a license is not allowed".
+3. `04-policy-violation`: each violation has a `why:` line, the chain of packages that brings it in
+   (console, HTML and JUnit).
 
 No Node warnings are filtered any more. From Node 24, the scanner (`license-checker-rseidelsohn` 4.4.2)
 triggered `DEP0187` (an `undefined` path passed to `fs.existsSync`) for packages it can't place.

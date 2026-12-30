@@ -20,7 +20,8 @@ publisher contact information: https://github.com/acme/bar
 dependencyType: direct</system-out>
     </testcase>
     <testcase classname="Apache-2.0" name="baz@3.0.0" time="0">
-      <failure message="not allowed by the onlyAllow list: Apache-2.0" type="LicensePolicyViolation">baz:3.0.0 (Apache-2.0): not allowed by the onlyAllow list</failure>
+      <failure message="not allowed by the onlyAllow list: Apache-2.0" type="LicensePolicyViolation">baz:3.0.0 (Apache-2.0): not allowed by the onlyAllow list
+why: fx → baz@3.0.0 (development)</failure>
       <system-out>package name: baz
 licenses: Apache-2.0
 download url: No information found
