@@ -1,6 +1,7 @@
 import { CommanderError } from 'commander';
 import { LicensePolicyError } from '../core/policy';
 import { IncompleteScanError } from '../core/scan-gaps';
+import { ProjectsFailedError } from '../node/projects';
 
 /** What the exit code tells a build pipeline. */
 export const EXIT_CODES = {
@@ -13,7 +14,10 @@ export const EXIT_CODES = {
   error: 3,
 } as const;
 
+/** For several projects, the most serious result among them. */
 export function exitCodeFor(err: unknown): number {
+  if (err instanceof ProjectsFailedError)
+    return Math.max(...err.failures.map((f) => exitCodeFor(f.error)));
   if (err instanceof LicensePolicyError) return EXIT_CODES.policyViolation;
   if (err instanceof IncompleteScanError) return EXIT_CODES.incompleteScan;
   // --help and --version end parsing with exit code 0

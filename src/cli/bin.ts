@@ -1,8 +1,8 @@
 import { CommanderError } from 'commander';
 import packageJson from '../../package.json' with { type: 'json' };
-import { run } from '../node/run';
+import { runProjects } from '../node/projects';
 import { exitCodeFor } from './exit-codes';
-import { buildProgram, type CliOptions, toRunOptions } from './program';
+import { buildProgram, type CliOptions, projectsOf, toRunOptions } from './program';
 
 process.title = 'license-compass';
 
@@ -14,7 +14,8 @@ async function main(): Promise<void> {
   const program = buildProgram(packageJson.version);
   try {
     program.parse(process.argv);
-    await run(toRunOptions(program.opts<CliOptions>()));
+    const options = program.opts<CliOptions>();
+    await runProjects(projectsOf(program.args, options), toRunOptions(options));
   } catch (err) {
     const code = exitCodeFor(err);
     if (code !== 0) {

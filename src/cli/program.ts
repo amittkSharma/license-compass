@@ -32,6 +32,7 @@ const presetList = Object.entries(POLICY_PRESETS)
 const HELP_AFTER = `
 Examples:
   license-compass --path . --format all
+  license-compass apps/web apps/api --failOn "@strong-copyleft"
   license-compass --path . --production --format html,markdown
   license-compass --path . --failOn "GPL-3.0;AGPL-3.0"
   license-compass --path . --ci --production --format junit --onlyAllow "@permissive"
@@ -46,14 +47,16 @@ Exit codes:
   0  everything passed
   1  a --failOn / --onlyAllow rule was broken (the reports are written)
   2  the scan is incomplete: a dependency is missing or unreadable (nothing is written)
-  3  a wrong option, a broken config file, or another error`;
+  3  a wrong option, a broken config file, or another error
+With several projects, the most serious of their results (every project is scanned).`;
 
 export function buildProgram(version: string): Command {
   return new Command()
     .name('license-compass')
     .description('Write a license report for every dependency of a project (npm, Yarn and pnpm).')
     .version(version)
-    .option('--path <folder>', 'The project to scan: the folder that has package.json (required)')
+    .argument('[folders...]', 'The projects to scan: folders that have a package.json')
+    .option('--path <folder>', 'The project to scan, if no folder is given before the options')
     .option(
       '--config <file>',
       'Read options from this file (default: license-compass.json or "licenseCompass" in package.json, if there is one)',
@@ -100,15 +103,24 @@ export function buildProgram(version: string): Command {
     .configureOutput({ writeErr: () => {} }); // the caller prints errors, once, in its own format
 }
 
+/** The projects to scan: the folders given, then `--path`. */
+export function projectsOf(folders: string[], cli: CliOptions): string[] {
+  const paths = cli.path ? [...folders, cli.path] : folders;
+  if (!paths.length) {
+    throw new Error(
+      '--path is required (the folder with package.json), or give the folders to scan',
+    );
+  }
+  return paths;
+}
+
 /**
  * Turns parsed CLI options into run() options. An option that wasn't given stays undefined (lists too),
  * so the config file's value applies.
  */
-export function toRunOptions(cli: CliOptions): RunOptions {
-  if (!cli.path) throw new Error('--path is required (the folder with package.json)');
+export function toRunOptions(cli: CliOptions): Omit<RunOptions, 'path'> {
   const list = (value?: string) => (value === undefined ? undefined : toList(value));
   return {
-    path: cli.path,
     config: cli.config ?? true,
     isExcel: cli.isExcel,
     isHtml: cli.isHtml,

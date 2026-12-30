@@ -18,7 +18,8 @@ third-party notices you ship, and read SBOMs.
 | 2 | The scan is incomplete: a dependency isn't installed, or couldn't be read. Nothing was written |
 | 3 | Bad usage, config or input, or the output couldn't be written |
 
-npm-license-tracker used 1 for all failures.
+With several projects (`license-compass apps/web apps/api`), every project is scanned and the exit code is
+the most serious of their results. npm-license-tracker used 1 for all failures.
 
 ## License
 
