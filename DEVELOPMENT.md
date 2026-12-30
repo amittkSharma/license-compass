@@ -21,6 +21,11 @@ They were recorded from npm-license-tracker 4.1.1 (installed from its git tag as
 phase 2 on they run against the license-compass CLI and must still pass, so moving the code in can't change
 what users get without someone noticing. Point them at another CLI with `GOLDEN_BIN=/path/to/cli.js npm test`.
 
+One Node warning is filtered out: from Node 24, the scanner (`license-checker-rseidelsohn` 4.4.2) triggers
+`DEP0187` (an `undefined` path passed to `fs.existsSync`) for packages it can't place, e.g. a missing dependency or a
+pnpm / Plug'n'Play project. It isn't the tool's own output, and it differs by Node version. Any other warning still
+fails the tests. Phase 2 has to stop the warning reaching users.
+
 Re-record only when a change is intended, and review the diff of the snapshot files before committing:
 
 ```sh

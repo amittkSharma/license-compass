@@ -215,10 +215,15 @@ function normalizer(root: string, out: string): (text: string) => string {
   return (text) => {
     let result = text;
     for (const [from, to] of swaps) result = result.split(from).join(to);
-    return result
-      .replace(/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/g, '{RUN-TIME}')
-      .replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, '{TIMESTAMP}')
-      .replace(/\b\d{4}-\d{2}-\d{2}\b/g, '{DATE}');
+    return (
+      result
+        // Node 24+ warns about the scanner (license-checker-rseidelsohn 4.4.2) passing `undefined` to
+        // fs.existsSync for a package it can't place. Not the tool's own output; fixed in phase 2 (plan §7).
+        .replace(/^\(node:\d+\) \[DEP0187\] .*\n(\(Use `node --trace-deprecation .*\n)?/gm, '')
+        .replace(/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/g, '{RUN-TIME}')
+        .replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, '{TIMESTAMP}')
+        .replace(/\b\d{4}-\d{2}-\d{2}\b/g, '{DATE}')
+    );
   };
 }
 
