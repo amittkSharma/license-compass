@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { readPackageJson, realPath } from './fs';
+import { GATE_CONFIG_FILE, isGateConfig, translateGateConfig } from './gate-config';
 import type { RunOptions } from './options';
 import { findWorkspaceRoot } from './workspaces';
 
@@ -33,6 +34,8 @@ export interface LoadedConfig {
   options: ConfigOptions;
   /** Set when the config uses npm-license-tracker's name: the name to use instead */
   renameTo?: string;
+  /** Set for license-compliance-gate's policy file: where the translation differs from the gate */
+  fromGate?: { differences: string[] };
 }
 
 /** Edit distance, for "Did you mean" on a mistyped option name. */
@@ -100,6 +103,16 @@ interface ConfigSource {
   label: string;
   data: () => unknown;
   renameTo?: string;
+  gate?: boolean;
+}
+
+/** The options a config holds, translated first when it is license-compliance-gate's policy. */
+function load(source: ConfigSource, baseDir: string): LoadedConfig {
+  const { label, renameTo } = source;
+  const data = source.data();
+  if (!source.gate) return { label, options: parse(data, label, baseDir), renameTo };
+  const { options, differences } = translateGateConfig(data, label);
+  return { label, options, fromGate: { differences } };
 }
 
 /** The config sources found in `dir`. */
@@ -112,6 +125,10 @@ function sourcesIn(dir: string, name: (file: string) => string): ConfigSource[] 
   ] as const) {
     const path = join(dir, file);
     if (existsSync(path)) sources.push({ label: name(path), data: () => readJson(path), renameTo });
+  }
+  const gatePath = join(dir, GATE_CONFIG_FILE);
+  if (existsSync(gatePath)) {
+    sources.push({ label: name(gatePath), data: () => readJson(gatePath), gate: true });
   }
   for (const [key, renameTo] of [
     [PACKAGE_KEY, undefined],
@@ -131,15 +148,18 @@ function sourcesIn(dir: string, name: (file: string) => string): ConfigSource[] 
 /**
  * The options from a config file: `config` names one, or with `true` it is looked for in `path`, then in
  * the workspace root `path` belongs to (never further up). Either `license-compass.json` or a
- * `"licenseCompass"` key in package.json (npm-license-tracker's names work too); the first folder that has
- * one wins, and a folder with more than one is an error.
+ * `"licenseCompass"` key in package.json (npm-license-tracker's names work too, and so does
+ * license-compliance-gate's `compliance.config.json`, translated); the first folder that has one wins, and a
+ * folder with more than one is an error.
  */
 export function loadConfig(path: string, config: true | string): LoadedConfig | undefined {
   const name = (file: string) =>
     relative(realPath(path), realPath(file)).split(sep).join('/') || file;
   if (config !== true) {
     const file = resolve(config);
-    return { label: name(file), options: parse(readJson(file), name(file), dirname(file)) };
+    const data = readJson(file);
+    const gate = basename(file) === GATE_CONFIG_FILE || isGateConfig(data);
+    return load({ label: name(file), data: () => data, gate }, dirname(file));
   }
   const root = findWorkspaceRoot(path);
   for (const dir of root ? [path, root] : [path]) {
@@ -150,13 +170,7 @@ export function loadConfig(path: string, config: true | string): LoadedConfig | 
       );
     }
     const [source] = sources;
-    if (source) {
-      return {
-        label: source.label,
-        options: parse(source.data(), source.label, dir),
-        renameTo: source.renameTo,
-      };
-    }
+    if (source) return load(source, dir);
   }
   return undefined;
 }

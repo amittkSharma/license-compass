@@ -39,6 +39,12 @@ export async function run(given: RunOptions, log: Log = console): Promise<RunRes
       `Notice: ${config.label} has npm-license-tracker's name; rename it to ${config.renameTo}`,
     );
   }
+  if (config?.fromGate) {
+    log.warn(
+      `Notice: ${config.label} is license-compliance-gate's policy, read as ${JSON.stringify(config.options)}; put that in license-compass.json instead`,
+    );
+    for (const difference of config.fromGate.differences) log.warn(`  ${difference}`);
+  }
 
   // checked before any work, so a typo fails fast
   const formats = selectFormats(options);
