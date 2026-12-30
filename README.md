@@ -9,6 +9,17 @@ third-party notices you ship, and read SBOMs.
 > [foss-notices-viewer](https://github.com/amittkSharma/foss-notices-viewer). Until its first release,
 > use those packages.
 
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Done; no license rule was broken |
+| 1 | A `--failOn` / `--onlyAllow` rule was broken (the reports are still written) |
+| 2 | The scan is incomplete: a dependency isn't installed, or couldn't be read. Nothing was written |
+| 3 | Bad usage, config or input, or the output couldn't be written |
+
+npm-license-tracker used 1 for all failures.
+
 ## License
 
 [MIT](LICENSE)

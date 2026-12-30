@@ -15,7 +15,7 @@ const write = (file: string, data: unknown) =>
 
 /** Builds a tiny project: foo + @sc/bar are declared deps, baz is a devDep, and baz nests foo@2.0.0. */
 export function makeFixture(rootPkg: object = {}): string {
-  const root = mkdtempSync(join(tmpdir(), 'nlt-'));
+  const root = mkdtempSync(join(tmpdir(), 'lc-'));
   const mod = (name: string, pkg: object, license?: string) => {
     const dir = join(root, 'node_modules', name);
     mkdirSync(dir, { recursive: true });
@@ -195,7 +195,7 @@ export function makeTree(
   files: Record<string, object>,
   links: Record<string, string> = {},
 ): string {
-  const root = mkdtempSync(join(tmpdir(), 'nlt-tree-'));
+  const root = mkdtempSync(join(tmpdir(), 'lc-tree-'));
   for (const [rel, json] of Object.entries(files)) {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
     write(join(root, rel), json);
@@ -499,4 +499,15 @@ export function makePnpProject(project: FakeProject, options: PnpOptions = {}): 
   }
   writeFileSync(join(root, 'yarn.lock'), '__metadata:\n  version: 8\n  cacheKey: 10c0\n');
   return root;
+}
+
+/** A `Log` for run() that keeps what it was given, so a test can read what a run would print. */
+export function recordingLog() {
+  const info: string[] = [];
+  const warn: string[] = [];
+  return {
+    info,
+    warn,
+    log: { info: (line: string) => info.push(line), warn: (line: string) => warn.push(line) },
+  };
 }

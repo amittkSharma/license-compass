@@ -1,0 +1,64 @@
+// Smoke test for the BUILT package (`npm run test:dist` builds first). Unlike the other tests it goes
+// through package.json, as a consumer would: the exports map, the bin target and the compiled CLI.
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { test } from 'vitest';
+import { makeFixture, runDir } from './helpers';
+
+const exec = promisify(execFile);
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const bin: string = pkg.bin['license-compass'];
+const cli = (...args: string[]) => exec(process.execPath, [bin, ...args]);
+
+test('the bin target exists and starts with a shebang', () => {
+  assert.ok(existsSync(bin), `${bin} is missing: run "npm run build"`);
+  assert.match(readFileSync(bin, 'utf8'), /^#!\/usr\/bin\/env node/);
+});
+
+test('both entry points load with import and with require', async () => {
+  // self-reference through the package's own exports map, like a dependent project would
+  const require = createRequire(import.meta.url);
+  for (const load of [(id: string) => import(id), (id: string) => require(id)]) {
+    const core = await load(pkg.name);
+    const node = await load(`${pkg.name}/node`);
+    assert.equal(typeof core.checkLicensePolicy, 'function');
+    assert.equal(core.run, undefined, 'run() reads files, so it is not in the browser-safe entry');
+    assert.equal(typeof node.run, 'function');
+    assert.equal(typeof node.checkLicensePolicy, 'function');
+  }
+});
+
+test('the core entry imports nothing from Node', () => {
+  for (const file of ['dist/index.js', 'dist/index.cjs']) {
+    assert.doesNotMatch(
+      readFileSync(file, 'utf8'),
+      /["']node:|require\(["'](fs|path|os)["']\)/,
+      file,
+    );
+  }
+});
+
+test('the compiled CLI prints its version and writes every report', async () => {
+  assert.equal((await cli('--version')).stdout.trim(), pkg.version);
+  const root = makeFixture();
+  const { stdout } = await cli('--path', root, '--format', 'all');
+  assert.match(stdout, /^Wrote: json, csv, html, junit, markdown$/m);
+  for (const file of ['json', 'csv', 'html', 'junit.xml', 'md']) {
+    assert.ok(existsSync(join(runDir(root), `npm_licenses.${file}`)), file);
+  }
+});
+
+test('the compiled CLI exits 3 when the project cannot be read', async () => {
+  await assert.rejects(
+    cli('--path', join(makeFixture(), 'missing')),
+    (err: { code: number; stderr: string }) => {
+      assert.equal(err.code, 3);
+      assert.match(err.stderr, /^Error: Not able to read the package file/m);
+      return true;
+    },
+  );
+});

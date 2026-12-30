@@ -6,9 +6,25 @@ npm run lint
 npm run typecheck
 npm test               # unit tests and the golden tests
 npm run check:package  # build, then check the package shape with publint
+npm run test:dist      # build, then load dist/ the way a dependent project would
 ```
 
-Node 22 or newer.
+Node 22.12 or newer (the CLI `require`s the ESM-only parts of its dependencies).
+
+## Layout
+
+The code is in four layers. Each imports only from the layers below it:
+
+| Folder | Holds | May import |
+|---|---|---|
+| `src/cli` | Command-line parsing, exit codes, printing errors | everything below |
+| `src/node` | Everything that touches the file system: scanning, config files, writing the output | `report`, `core` |
+| `src/report` | The CSV, HTML, JUnit and Markdown renderers (strings in, strings out) | `core` |
+| `src/core` | The report model, the license policy, the summary | nothing, not even `node:*` |
+
+`license-compass` (from `src/index.ts`) exports `core` only, so it works in a browser.
+`license-compass/node` adds `run()` and `scanProject()`. The library never writes to the console itself.
+`run()` takes a `Log` (`console` by default) for its summary and warnings.
 
 ## Golden tests
 
@@ -17,14 +33,21 @@ offline (npm, an npm workspace monorepo, pnpm, Yarn Plug'n'Play) and compares th
 output and every report file with the recordings in `test/golden/snapshots/`. Temporary folders and dates
 are replaced by `{ROOT}`, `{OUT}`, `{RUN-TIME}`, `{DATE}` and `{TIMESTAMP}`.
 
-They were recorded from npm-license-tracker 4.1.1 (installed from its git tag as a devDependency). From
-phase 2 on they run against the license-compass CLI and must still pass, so moving the code in can't change
-what users get without someone noticing. Point them at another CLI with `GOLDEN_BIN=/path/to/cli.js npm test`.
+They were recorded from npm-license-tracker 4.1.1 (installed from its git tag as a devDependency). Since
+phase 2 they run the license-compass CLI from source, so moving code around can't change what users get
+without someone noticing. Point them at another CLI with `GOLDEN_BIN=/path/to/cli.js npm test`.
 
-One Node warning is filtered out: from Node 24, the scanner (`license-checker-rseidelsohn` 4.4.2) triggers
-`DEP0187` (an `undefined` path passed to `fs.existsSync`) for packages it can't place, e.g. a missing dependency or a
-pnpm / Plug'n'Play project. It isn't the tool's own output, and it differs by Node version. Any other warning still
-fails the tests. Phase 2 has to stop the warning reaching users.
+Two recordings differ from 4.1.1 on purpose:
+
+1. `06-config-file`: a config file with npm-license-tracker's name (`license-tracker.json`, or a
+   `"licenseTracker"` key in package.json) still works, but a notice on stderr asks for a rename.
+2. `10-incomplete-scan`: an incomplete scan exits with 2, not 1, so a pipeline can tell
+   "the install is broken" from "a license is not allowed".
+
+No Node warnings are filtered any more. From Node 24, the scanner (`license-checker-rseidelsohn` 4.4.2)
+triggered `DEP0187` (an `undefined` path passed to `fs.existsSync`) for packages it can't place.
+`src/node/scanner.ts` now answers those calls itself while a scan runs. Its 6.x line fixes this but needs
+Node 24 and npm 11, so the guard stays until Node 24 is the oldest supported version.
 
 Re-record only when a change is intended, and review the diff of the snapshot files before committing:
 
