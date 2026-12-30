@@ -33,7 +33,8 @@ offline (npm, an npm workspace monorepo, pnpm, Yarn Plug'n'Play) and compares th
 output and every report file with the recordings in `test/golden/snapshots/`. Temporary folders and dates
 are replaced by `{ROOT}`, `{OUT}`, `{RUN-TIME}`, `{DATE}` and `{TIMESTAMP}`.
 
-They were recorded from npm-license-tracker 4.1.1 (installed from its git tag as a devDependency). Since
+They were recorded from npm-license-tracker 4.1.1. The devDependency is now 4.1.2 (installed from its git tag),
+whose fixes don't touch these cases, so it still matches every recording but the two below. Since
 phase 2 they run the license-compass CLI from source, so moving code around can't change what users get
 without someone noticing. Point them at another CLI with `GOLDEN_BIN=/path/to/cli.js npm test`.
 
