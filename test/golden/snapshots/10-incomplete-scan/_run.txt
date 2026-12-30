@@ -1,0 +1,14 @@
+exit code: 1
+
+files:
+  (none)
+
+stdout:
+
+
+stderr:
+Error: The scan is incomplete, so a report would hide dependencies. Nothing was written.
+  Not installed:
+    - gone (required by package.json)
+Install the dependencies first (`npm ci`). If they are installed, they use a layout the scanner cannot read.
+To write the report anyway, use --allowIncomplete.

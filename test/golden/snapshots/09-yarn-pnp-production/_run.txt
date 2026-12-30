@@ -1,0 +1,15 @@
+exit code: 0
+
+files:
+  npm_licenses.json
+
+stdout:
+Output folder: {OUT}
+Wrote: json
+License files: not copied
+Packages: 2 (1 direct, 1 transitive), installed with Yarn 4.x (Berry)
+Licenses: Apache-2.0 1, MIT 1
+Policy: not checked (no --failOn or --onlyAllow rule)
+
+
+stderr:

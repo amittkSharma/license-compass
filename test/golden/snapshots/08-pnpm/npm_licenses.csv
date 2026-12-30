@@ -1,0 +1,4 @@
+"package name","licenses","download url","license file","publisher","description","programming language","package version","publisher contact information","dependencyType","package manager","package manager version"
+"a","MIT","No information found","{ROOT}/node_modules/a/LICENSE","No information found","a package","JavaScript","1.0.0","No information found","direct","pnpm","9.15.9"
+"d","MIT","No information found","{ROOT}/node_modules/d/LICENSE","No information found","d package","JavaScript","1.0.0","No information found","direct","pnpm","9.15.9"
+"b","ISC","No information found","{ROOT}/node_modules/.pnpm/b@1.0.0/node_modules/b/LICENSE","No information found","b package","JavaScript","1.0.0","No information found","transitive","pnpm","9.15.9"

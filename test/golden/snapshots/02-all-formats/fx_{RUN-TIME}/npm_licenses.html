@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>License Report for fx</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c2330;--muted:#5b6678;--line:#dfe3ea;--accent:#2457d6;--bad:#b3261e;--badbg:#fdecea;--imm:#1d6b3a;--immbg:#e3f4ea;--trn:#6b4e00;--trnbg:#fff3d6}
+@media (prefers-color-scheme:dark){:root{--bg:#10141b;--card:#171c26;--fg:#e6e9ef;--muted:#9aa5b8;--line:#2a3243;--accent:#7aa2ff;--bad:#ff8a80;--badbg:#3a1d1b;--imm:#7fd9a0;--immbg:#173222;--trn:#f2cc6b;--trnbg:#352b10}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header,main{max-width:1500px;margin:0 auto;padding:16px 24px}h1{margin:8px 0 2px;font-size:22px}.sub{color:var(--muted);margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.card b{display:block;font-size:24px}.card span{color:var(--muted)}
+.card.bad{border-color:var(--bad)}.card.bad b{color:var(--bad)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px}
+.violations{border-color:var(--bad);background:var(--badbg)}.violations h2{color:var(--bad)}h2{font-size:15px;margin:0 0 8px}
+.violations ul{margin:0;padding-left:20px}
+.panel>summary{cursor:pointer;font-weight:600;font-size:15px}.dist{margin-top:10px;display:grid;grid-template-columns:minmax(120px,260px) 1fr 40px;gap:4px 10px;align-items:center}.dist .bar{height:10px;border-radius:5px;background:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 10px}.controls label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
+input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px}input{min-width:260px}
+.count{margin-left:auto;color:var(--muted)}
+.wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);max-height:70vh}
+table{border-collapse:collapse;width:100%;min-width:1300px}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;word-break:break-word}
+th{position:sticky;top:0;background:var(--card);cursor:pointer;white-space:nowrap;user-select:none;box-shadow:0 1px 0 var(--line)}
+th[aria-sort=ascending]::after{content:" \25B2";color:var(--accent)}th[aria-sort=descending]::after{content:" \25BC";color:var(--accent)}
+tr.viol td{background:var(--badbg)}a{color:var(--accent)}.badge{padding:1px 8px;border-radius:10px;font-size:12px}.imm{background:var(--immbg);color:var(--imm)}.trn{background:var(--trnbg);color:var(--trn)}
+td.lf{white-space:nowrap}.lic{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}.nc{color:var(--muted);font-size:12px}
+.ic{fill:none;stroke:currentColor;stroke-width:1.5}.copy{display:inline-flex;vertical-align:middle;margin-left:6px;padding:3px 4px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;line-height:0}
+.copy:hover,.copy:focus-visible{color:var(--accent);border-color:var(--line)}.copy.done{color:var(--imm)}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(640px,92vw);display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line);box-shadow:4px 0 24px rgba(0,0,0,.25);transform:translateX(-102%);visibility:hidden;transition:transform .2s ease,visibility .2s;z-index:10}
+.drawer.open{transform:none;visibility:visible}
+.drawer-head{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}.drawer-head .grow{flex:1;min-width:0}.drawer-head b,.drawer-head .sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer iframe{flex:1;width:100%;border:0;background:#fff}.x{font-size:18px;line-height:1;padding:2px 8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){.drawer{transition:none}}
+footer{color:var(--muted);padding:8px 24px 24px;max-width:1500px;margin:0 auto;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>License Report for fx</h1>
+<p class="sub">Date: {DATE} &middot; Package manager: <span title="lockfile package-lock.json v3, node_modules layout">npm 7 or newer</span></p>
+<div class="cards">
+<div class="card"><b>4</b><span>packages</span></div>
+<div class="card"><b>3</b><span>direct</span></div>
+<div class="card"><b>1</b><span>transitive</span></div>
+<div class="card"><b>4</b><span>distinct licenses</span></div>
+<div class="card"><b>0</b><span>policy violations</span></div>
+</div>
+</header>
+<main>
+
+<details class="panel" open><summary>Licenses</summary><div class="dist"><span>Apache-2.0</span><span class="bar" style="width:100%"></span><span>1</span><span>ISC</span><span class="bar" style="width:100%"></span><span>1</span><span>MIT</span><span class="bar" style="width:100%"></span><span>1</span><span>MIT OR ISC</span><span class="bar" style="width:100%"></span><span>1</span></div></details>
+<div class="controls">
+<label>Search<input id="q" type="search" placeholder="name, license, publisher..."></label>
+<label>License<select id="lic"><option value="">All</option><option value="Apache-2.0">Apache-2.0</option><option value="ISC">ISC</option><option value="MIT">MIT</option><option value="MIT OR ISC">MIT OR ISC</option></select></label>
+<label>Dependency type<select id="typ"><option value="">All</option><option value="direct">direct</option><option value="transitive">transitive</option></select></label>
+<button id="reset" type="button">Reset</button>
+<span id="count" class="count" aria-live="polite"></span>
+</div>
+<div class="wrap"><table id="pkgs"><caption class="sub" style="text-align:left;padding:6px 10px">Click a column header to sort</caption><thead><tr><th scope="col" title="Sort by package name">package name</th><th scope="col" title="Sort by licenses">licenses</th><th scope="col" title="Sort by download url">download url</th><th scope="col" title="Sort by license file">license file</th><th scope="col" title="Sort by publisher">publisher</th><th scope="col" title="Sort by description">description</th><th scope="col" title="Sort by programming language">programming language</th><th scope="col" title="Sort by package version">package version</th><th scope="col" title="Sort by publisher contact information">publisher contact information</th><th scope="col" title="Sort by dependencyType">dependencyType</th></tr></thead>
+<tbody>
+<tr data-license="ISC" data-type="direct"><td>@sc-bar</td><td>ISC</td><td><a href="https://github.com/acme/bar" target="_blank" rel="noopener noreferrer">https://github.com/acme/bar</a></td><td class="lf">none</td><td>acme</td><td>No information found</td><td>JavaScript</td><td>2.0.0</td><td>https://github.com/acme/bar</td><td><span class="badge imm">direct</span></td></tr>
+<tr data-license="Apache-2.0" data-type="direct"><td>baz</td><td>Apache-2.0</td><td>No information found</td><td class="lf"><a class="lic" href="licenses/baz%403.0.0" data-pkg="baz@3.0.0" title="{ROOT}/node_modules/baz/LICENSE">LICENSE</a><button type="button" class="copy" data-path="{ROOT}/node_modules/baz/LICENSE" title="Copy complete path" aria-label="Copy complete path of baz@3.0.0"><svg class="ic" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></td><td>No information found</td><td>No information found</td><td>JavaScript</td><td>3.0.0</td><td>No information found</td><td><span class="badge imm">direct</span></td></tr>
+<tr data-license="MIT" data-type="direct"><td>foo</td><td>MIT</td><td><a href="https://github.com/acme/foo" target="_blank" rel="noopener noreferrer">https://github.com/acme/foo</a></td><td class="lf"><a class="lic" href="licenses/foo%401.0.0" data-pkg="foo@1.0.0" title="{ROOT}/node_modules/foo/LICENSE">LICENSE</a><button type="button" class="copy" data-path="{ROOT}/node_modules/foo/LICENSE" title="Copy complete path" aria-label="Copy complete path of foo@1.0.0"><svg class="ic" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></td><td>Ann</td><td>foo, pkg</td><td>JavaScript</td><td>1.0.0</td><td>ann@x.io</td><td><span class="badge imm">direct</span></td></tr>
+<tr data-license="MIT OR ISC" data-type="transitive"><td>foo</td><td>MIT OR ISC</td><td>No information found</td><td class="lf"><a class="lic" href="licenses/foo%402.0.0" data-pkg="foo@2.0.0" title="{ROOT}/node_modules/baz/node_modules/foo/LICENSE">LICENSE</a><button type="button" class="copy" data-path="{ROOT}/node_modules/baz/node_modules/foo/LICENSE" title="Copy complete path" aria-label="Copy complete path of foo@2.0.0"><svg class="ic" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></td><td>No information found</td><td>No information found</td><td>JavaScript</td><td>2.0.0</td><td>No information found</td><td><span class="badge trn">transitive</span></td></tr>
+</tbody></table></div>
+</main>
+<footer>Generated by npm-license-tracker</footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></symbol></svg>
+<aside id="drawer" class="drawer" aria-hidden="true" aria-label="License file">
+<div class="drawer-head">
+<div class="grow"><b id="d-title"></b><span id="d-file" class="sub"></span></div>
+<button type="button" id="d-copy" class="copy" data-path="" title="Copy complete path" aria-label="Copy complete path"><svg class="ic" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button>
+<a id="d-open" href="about:blank" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+<button type="button" id="d-close" class="copy x" aria-label="Close license file" title="Close (Esc)">&times;</button>
+</div>
+<iframe id="d-frame" title="License file" sandbox src="about:blank"></iframe>
+</aside>
+<span id="live" class="sr" aria-live="polite"></span>
+<script>
+(function(){
+  var table=document.getElementById('pkgs'),body=table.tBodies[0],rows=[].slice.call(body.rows);
+  var q=document.getElementById('q'),lic=document.getElementById('lic'),typ=document.getElementById('typ'),cnt=document.getElementById('count');
+  function apply(){
+    var t=q.value.toLowerCase(),shown=0;
+    rows.forEach(function(r){
+      var ok=(!t||r.textContent.toLowerCase().indexOf(t)>-1)&&(!lic.value||r.dataset.license===lic.value)&&(!typ.value||r.dataset.type===typ.value);
+      r.hidden=!ok;if(ok)shown++;
+    });
+    cnt.textContent='Showing '+shown+' of '+rows.length+' packages';
+  }
+  [q,lic,typ].forEach(function(e){e.addEventListener('input',apply)});
+  document.getElementById('reset').addEventListener('click',function(){q.value='';lic.value='';typ.value='';apply()});
+  [].forEach.call(table.tHead.rows[0].cells,function(th,i){
+    th.tabIndex=0;
+    function sort(){
+      var dir=th.getAttribute('aria-sort')==='ascending'?'descending':'ascending';
+      [].forEach.call(th.parentNode.cells,function(c){c.removeAttribute('aria-sort')});
+      th.setAttribute('aria-sort',dir);
+      rows.sort(function(a,b){
+        var x=a.cells[i].textContent,y=b.cells[i].textContent;
+        var c=x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'});
+        return dir==='ascending'?c:-c;
+      });
+      rows.forEach(function(r){body.appendChild(r)});
+    }
+    th.addEventListener('click',sort);
+    th.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();sort()}});
+  });
+  var drawer=document.getElementById('drawer'),frame=document.getElementById('d-frame'),dTitle=document.getElementById('d-title'),dFile=document.getElementById('d-file'),dOpen=document.getElementById('d-open'),dCopy=document.getElementById('d-copy'),dClose=document.getElementById('d-close'),live=document.getElementById('live'),lastLink=null;
+  function openDrawer(a){
+    lastLink=a;dTitle.textContent=a.dataset.pkg;dFile.textContent=a.title;
+    dOpen.href=a.getAttribute('href');dCopy.dataset.path=a.title;
+    frame.src=a.getAttribute('href');
+    drawer.classList.add('open');drawer.setAttribute('aria-hidden','false');dClose.focus();
+  }
+  function closeDrawer(){
+    drawer.classList.remove('open');drawer.setAttribute('aria-hidden','true');frame.src='about:blank';
+    if(lastLink)lastLink.focus();
+  }
+  function legacyCopy(text){
+    return new Promise(function(resolve,reject){
+      var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.cssText='position:fixed;left:-9999px';
+      document.body.appendChild(t);t.select();var ok=false;
+      try{ok=document.execCommand('copy')}catch(e){}
+      document.body.removeChild(t);ok?resolve():reject();
+    });
+  }
+  function copyText(text){
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).catch(function(){return legacyCopy(text)});
+    }
+    return legacyCopy(text);
+  }
+  function flash(btn,message,done){
+    btn.title=message;btn.classList.toggle('done',done);live.textContent=message;
+    setTimeout(function(){btn.title='Copy complete path';btn.classList.remove('done');live.textContent=''},1500);
+  }
+  function copy(btn){copyText(btn.dataset.path).then(function(){flash(btn,'Copied!',true)},function(){flash(btn,'Copy failed',false)})}
+  body.addEventListener('click',function(e){
+    var a=e.target.closest('a.lic');
+    if(a&&!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)){e.preventDefault();openDrawer(a);return}
+    var b=e.target.closest('button.copy');if(b)copy(b);
+  });
+  dCopy.addEventListener('click',function(){copy(dCopy)});
+  dClose.addEventListener('click',closeDrawer);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&drawer.classList.contains('open'))closeDrawer()});
+  apply();
+})();
+</script>
+</body>
+</html>

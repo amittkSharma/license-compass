@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="License Report for mono" tests="2" failures="0" errors="0" time="0">
+  <testsuite name="License Report for mono" tests="2" failures="0" errors="0" skipped="0" time="0" timestamp="{TIMESTAMP}">
+    <properties>
+      <property name="packageManager" value="npm"/>
+      <property name="packageManagerVersion" value="7 or newer"/>
+      <property name="lockfile" value="package-lock.json"/>
+      <property name="layout" value="node_modules"/>
+    </properties>
+    <testcase classname="BSD-3-Clause" name="ui-dep@1.0.0" time="0">
+      <system-out>package name: ui-dep
+licenses: BSD-3-Clause
+download url: No information found
+license file: none
+publisher: No information found
+description: No information found
+programming language: JavaScript
+package version: 1.0.0
+publisher contact information: No information found
+dependencyType: transitive</system-out>
+    </testcase>
+    <testcase classname="MIT" name="ui-lib@1.0.0" time="0">
+      <system-out>package name: ui-lib
+licenses: MIT
+download url: No information found
+license file: none
+publisher: No information found
+description: No information found
+programming language: JavaScript
+package version: 1.0.0
+publisher contact information: No information found
+dependencyType: direct</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

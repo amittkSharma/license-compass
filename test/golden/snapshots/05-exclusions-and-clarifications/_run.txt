@@ -1,0 +1,16 @@
+exit code: 0
+
+files:
+  npm_licenses.json
+
+stdout:
+Output folder: {OUT}
+Wrote: json
+License files: not copied; 1 package has none
+Packages: 3 (2 direct, 1 transitive), installed with npm 7 or newer
+Licenses: MIT 2, MIT OR ISC 1
+Policy: not checked (no --failOn or --onlyAllow rule)
+
+
+stderr:
+Warning: clarification "ghost@1.0.0" matched no installed package; remove it, or check the name and version

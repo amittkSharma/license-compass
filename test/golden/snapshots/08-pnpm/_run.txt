@@ -1,0 +1,16 @@
+exit code: 0
+
+files:
+  npm_licenses.csv
+  npm_licenses.json
+
+stdout:
+Output folder: {OUT}
+Wrote: json, csv
+License files: not copied
+Packages: 3 (2 direct, 1 transitive), installed with pnpm 9.15.9
+Licenses: MIT 2, ISC 1
+Policy: not checked (no --failOn or --onlyAllow rule)
+
+
+stderr:

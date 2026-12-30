@@ -1,0 +1,39 @@
+{
+  "license": {
+    "path": "{ROOT}",
+    "packageManager": {
+      "name": "npm",
+      "versionHint": "7 or newer",
+      "source": "package-lock.json",
+      "lockfile": "package-lock.json",
+      "lockfileVersion": "3",
+      "layout": "node_modules"
+    },
+    "packages": {
+      "ui-dep:1.0.0": {
+        "package name": "ui-dep",
+        "licenses": "BSD-3-Clause",
+        "download url": "No information found",
+        "license file": "none",
+        "publisher": "No information found",
+        "description": "No information found",
+        "programming language": "JavaScript",
+        "package version": "1.0.0",
+        "publisher contact information": "No information found",
+        "dependencyType": "transitive"
+      },
+      "ui-lib:1.0.0": {
+        "package name": "ui-lib",
+        "licenses": "MIT",
+        "download url": "No information found",
+        "license file": "none",
+        "publisher": "No information found",
+        "description": "No information found",
+        "programming language": "JavaScript",
+        "package version": "1.0.0",
+        "publisher contact information": "No information found",
+        "dependencyType": "direct"
+      }
+    }
+  }
+}

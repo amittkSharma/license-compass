@@ -1,0 +1,66 @@
+{
+  "name": "license-compass",
+  "version": "0.0.0",
+  "description": "License compliance for Node projects: scan dependencies, enforce a license policy in CI, write third-party notices, and read SBOMs.",
+  "license": "MIT",
+  "author": "Amitt K Sharma",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amittkSharma/license-compass.git"
+  },
+  "homepage": "https://github.com/amittkSharma/license-compass",
+  "bugs": {
+    "url": "https://github.com/amittkSharma/license-compass/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:golden:update": "vitest run test/golden --update",
+    "check:package": "npm run build && publint --strict"
+  },
+  "keywords": [
+    "license",
+    "license-compliance",
+    "license-checker",
+    "sbom",
+    "spdx",
+    "cyclonedx",
+    "third-party-notices",
+    "ci"
+  ],
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.15",
+    "@types/node": "^22.20.8",
+    "fflate": "^0.8.4",
+    "npm-license-tracker": "github:amittkSharma/npm-license-tracker#v4.1.0",
+    "publint": "^0.3.25",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

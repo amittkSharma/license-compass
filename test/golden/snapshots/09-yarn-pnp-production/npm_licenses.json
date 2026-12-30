@@ -1,0 +1,40 @@
+{
+  "license": {
+    "path": "{ROOT}",
+    "packageManager": {
+      "name": "yarn",
+      "family": "berry",
+      "versionHint": "4.x",
+      "source": ".pnp.cjs",
+      "lockfile": "yarn.lock",
+      "lockfileVersion": "8",
+      "layout": "pnp"
+    },
+    "packages": {
+      "a:1.0.0": {
+        "package name": "a",
+        "licenses": "MIT",
+        "download url": "No information found",
+        "license file": "{ROOT}/.yarn/cache/a-npm-1.0.0-0123456789-10c0.zip/node_modules/a/LICENSE",
+        "publisher": "No information found",
+        "description": "a package",
+        "programming language": "JavaScript",
+        "package version": "1.0.0",
+        "publisher contact information": "No information found",
+        "dependencyType": "direct"
+      },
+      "b:1.0.0": {
+        "package name": "b",
+        "licenses": "Apache-2.0",
+        "download url": "No information found",
+        "license file": "{ROOT}/.yarn/cache/b-npm-1.0.0-0123456789-10c0.zip/node_modules/b/LICENSE",
+        "publisher": "No information found",
+        "description": "b package",
+        "programming language": "JavaScript",
+        "package version": "1.0.0",
+        "publisher contact information": "No information found",
+        "dependencyType": "transitive"
+      }
+    }
+  }
+}

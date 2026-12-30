@@ -1,0 +1,17 @@
+exit code: 0
+
+files:
+  npm_licenses.json
+  npm_licenses.md
+
+stdout:
+Output folder: {ROOT}/reports
+Config: license-tracker.json
+Wrote: json, markdown
+License files: not copied; 1 package has none
+Packages: 2 (2 direct, 0 transitive), installed with npm 7 or newer
+Licenses: ISC 1, MIT 1
+Policy: passed (rules from license-tracker.json)
+
+
+stderr:

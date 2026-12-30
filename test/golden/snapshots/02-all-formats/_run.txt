@@ -1,0 +1,22 @@
+exit code: 0
+
+files:
+  fx_{RUN-TIME}/licenses/baz@3.0.0
+  fx_{RUN-TIME}/licenses/foo@1.0.0
+  fx_{RUN-TIME}/licenses/foo@2.0.0
+  fx_{RUN-TIME}/npm_licenses.csv
+  fx_{RUN-TIME}/npm_licenses.html
+  fx_{RUN-TIME}/npm_licenses.json
+  fx_{RUN-TIME}/npm_licenses.junit.xml
+  fx_{RUN-TIME}/npm_licenses.md
+
+stdout:
+Output folder: {OUT}/fx_{RUN-TIME}
+Wrote: json, csv, html, junit, markdown
+License files: 3 copied; 1 package has none
+Packages: 4 (3 direct, 1 transitive), installed with npm 7 or newer
+Licenses: Apache-2.0 1, ISC 1, MIT 1, MIT OR ISC 1
+Policy: not checked (no --failOn or --onlyAllow rule)
+
+
+stderr:

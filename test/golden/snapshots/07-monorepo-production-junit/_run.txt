@@ -1,0 +1,17 @@
+exit code: 0
+
+files:
+  npm_licenses.json
+  npm_licenses.junit.xml
+
+stdout:
+Output folder: {OUT}
+Wrote: json, junit
+License files: not copied; 2 packages have none
+Packages: 2 (1 direct, 1 transitive), installed with npm 7 or newer
+Workspace members: 2, not listed (your own code)
+Licenses: BSD-3-Clause 1, MIT 1
+Policy: passed
+
+
+stderr:

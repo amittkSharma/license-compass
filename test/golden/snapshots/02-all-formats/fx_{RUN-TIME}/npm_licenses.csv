@@ -1,0 +1,5 @@
+"package name","licenses","download url","license file","publisher","description","programming language","package version","publisher contact information","dependencyType","package manager","package manager version"
+"@sc-bar","ISC","https://github.com/acme/bar","none","acme","No information found","JavaScript","2.0.0","https://github.com/acme/bar","direct","npm","7 or newer"
+"baz","Apache-2.0","No information found","{ROOT}/node_modules/baz/LICENSE","No information found","No information found","JavaScript","3.0.0","No information found","direct","npm","7 or newer"
+"foo","MIT","https://github.com/acme/foo","{ROOT}/node_modules/foo/LICENSE","Ann","foo, pkg","JavaScript","1.0.0","ann@x.io","direct","npm","7 or newer"
+"foo","MIT OR ISC","No information found","{ROOT}/node_modules/baz/node_modules/foo/LICENSE","No information found","No information found","JavaScript","2.0.0","No information found","transitive","npm","7 or newer"

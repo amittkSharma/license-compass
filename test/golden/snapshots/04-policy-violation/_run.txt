@@ -1,0 +1,19 @@
+exit code: 1
+
+files:
+  npm_licenses.html
+  npm_licenses.json
+  npm_licenses.junit.xml
+
+stdout:
+Output folder: {OUT}
+Wrote: json, html, junit
+License files: not copied; 1 package has none
+Packages: 4 (3 direct, 1 transitive), installed with npm 7 or newer
+Licenses: Apache-2.0 1, ISC 1, MIT 1, MIT OR ISC 1
+Policy: failed, 1 package
+
+
+stderr:
+Error: License policy violated by 1 package(s):
+  baz:3.0.0 (Apache-2.0): not allowed by the onlyAllow list

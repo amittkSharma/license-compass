@@ -1,0 +1,63 @@
+{
+  "license": {
+    "path": "{ROOT}",
+    "packageManager": {
+      "name": "npm",
+      "versionHint": "7 or newer",
+      "source": "package-lock.json",
+      "lockfile": "package-lock.json",
+      "lockfileVersion": "3",
+      "layout": "node_modules"
+    },
+    "packages": {
+      "@sc-bar:2.0.0": {
+        "package name": "@sc-bar",
+        "licenses": "ISC",
+        "download url": "https://github.com/acme/bar",
+        "license file": "none",
+        "publisher": "acme",
+        "description": "No information found",
+        "programming language": "JavaScript",
+        "package version": "2.0.0",
+        "publisher contact information": "https://github.com/acme/bar",
+        "dependencyType": "direct"
+      },
+      "baz:3.0.0": {
+        "package name": "baz",
+        "licenses": "Apache-2.0",
+        "download url": "No information found",
+        "license file": "{ROOT}/node_modules/baz/LICENSE",
+        "publisher": "No information found",
+        "description": "No information found",
+        "programming language": "JavaScript",
+        "package version": "3.0.0",
+        "publisher contact information": "No information found",
+        "dependencyType": "direct"
+      },
+      "foo:1.0.0": {
+        "package name": "foo",
+        "licenses": "MIT",
+        "download url": "https://github.com/acme/foo",
+        "license file": "{ROOT}/node_modules/foo/LICENSE",
+        "publisher": "Ann",
+        "description": "foo, pkg",
+        "programming language": "JavaScript",
+        "package version": "1.0.0",
+        "publisher contact information": "ann@x.io",
+        "dependencyType": "direct"
+      },
+      "foo:2.0.0": {
+        "package name": "foo",
+        "licenses": "MIT OR ISC",
+        "download url": "No information found",
+        "license file": "{ROOT}/node_modules/baz/node_modules/foo/LICENSE",
+        "publisher": "No information found",
+        "description": "No information found",
+        "programming language": "JavaScript",
+        "package version": "2.0.0",
+        "publisher contact information": "No information found",
+        "dependencyType": "transitive"
+      }
+    }
+  }
+}

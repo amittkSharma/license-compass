@@ -1,0 +1,51 @@
+{
+  "license": {
+    "path": "{ROOT}",
+    "packageManager": {
+      "name": "pnpm",
+      "version": "9.15.9",
+      "source": "node_modules/.modules.yaml",
+      "lockfile": "pnpm-lock.yaml",
+      "lockfileVersion": "9.0",
+      "layout": "pnpm-store"
+    },
+    "packages": {
+      "a:1.0.0": {
+        "package name": "a",
+        "licenses": "MIT",
+        "download url": "No information found",
+        "license file": "{ROOT}/node_modules/a/LICENSE",
+        "publisher": "No information found",
+        "description": "a package",
+        "programming language": "JavaScript",
+        "package version": "1.0.0",
+        "publisher contact information": "No information found",
+        "dependencyType": "direct"
+      },
+      "d:1.0.0": {
+        "package name": "d",
+        "licenses": "MIT",
+        "download url": "No information found",
+        "license file": "{ROOT}/node_modules/d/LICENSE",
+        "publisher": "No information found",
+        "description": "d package",
+        "programming language": "JavaScript",
+        "package version": "1.0.0",
+        "publisher contact information": "No information found",
+        "dependencyType": "direct"
+      },
+      "b:1.0.0": {
+        "package name": "b",
+        "licenses": "ISC",
+        "download url": "No information found",
+        "license file": "{ROOT}/node_modules/.pnpm/b@1.0.0/node_modules/b/LICENSE",
+        "publisher": "No information found",
+        "description": "b package",
+        "programming language": "JavaScript",
+        "package version": "1.0.0",
+        "publisher contact information": "No information found",
+        "dependencyType": "transitive"
+      }
+    }
+  }
+}
