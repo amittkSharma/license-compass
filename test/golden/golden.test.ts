@@ -1,25 +1,27 @@
 /**
- * Golden tests: 10 representative npm-license-tracker 4.1.1 command lines, recorded once from the real
- * tracker and kept as files under `snapshots/`. Phase 2 points GOLDEN_BIN at the license-compass CLI;
- * the same snapshots must then still match (apart from documented changes).
+ * Golden tests: 10 representative command lines, run on projects built offline (npm, an npm workspace
+ * monorepo, pnpm, Yarn Plug'n'Play). The exit code, the console output and every report file are compared
+ * with the recordings in `snapshots/`. They were first recorded from npm-license-tracker 4.1.1, so moving
+ * its code here couldn't change what users get without a test failing; DEVELOPMENT.md lists the intended
+ * differences since.
  *
- *   npm test                    compare with the recorded snapshots
+ *   npm test                    compare with the recordings
  *   npm run test:golden:update  re-record (only when a change is intended; review the diff)
+ *   GOLDEN_BIN=node_modules/npm-license-tracker/dist/bin/npm-tracker.js npm test   compare with the tracker
  */
 import { execFile } from 'node:child_process';
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, test } from 'vitest';
 import { makeFixture, makePnpmProject, makePnpProject, makeTree, writeJson } from '../helpers';
 
 const exec = promisify(execFile);
-const require = createRequire(import.meta.url);
-/** The CLI under test: npm-license-tracker 4.1.1 until license-compass has its own. */
-const BIN =
-  process.env.GOLDEN_BIN ??
-  join(require.resolve('npm-license-tracker/package.json'), '..', 'dist/bin/npm-tracker.js');
+/** The CLI under test: license-compass from source, or another one named by GOLDEN_BIN. */
+const CLI = process.env.GOLDEN_BIN
+  ? [process.env.GOLDEN_BIN]
+  : // tsx by location: the CLI runs inside the fixture project, where `tsx` alone can't be found
+    ['--import', import.meta.resolve('tsx'), join(import.meta.dirname, '../../src/cli/bin.ts')];
 
 /** An npm workspace monorepo: web needs ui-lib (→ ui-dep), tools only has a GPL devDependency. */
 function makeMonorepo(): string {
@@ -215,25 +217,20 @@ function normalizer(root: string, out: string): (text: string) => string {
   return (text) => {
     let result = text;
     for (const [from, to] of swaps) result = result.split(from).join(to);
-    return (
-      result
-        // Node 24+ warns about the scanner (license-checker-rseidelsohn 4.4.2) passing `undefined` to
-        // fs.existsSync for a package it can't place. Not the tool's own output; fixed in phase 2 (plan §7).
-        .replace(/^\(node:\d+\) \[DEP0187\] .*\n(\(Use `node --trace-deprecation .*\n)?/gm, '')
-        .replace(/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/g, '{RUN-TIME}')
-        .replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, '{TIMESTAMP}')
-        .replace(/\b\d{4}-\d{2}-\d{2}\b/g, '{DATE}')
-    );
+    return result
+      .replace(/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/g, '{RUN-TIME}')
+      .replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, '{TIMESTAMP}')
+      .replace(/\b\d{4}-\d{2}-\d{2}\b/g, '{DATE}');
   };
 }
 
-describe('npm-license-tracker 4.1.1 behaviour', () => {
+describe('license-compass CLI', () => {
   test.each(CASES)('$name', async (c) => {
     const root = c.project();
     for (const [file, data] of Object.entries(c.files?.(root) ?? {}))
       writeJson(join(root, file), data);
     const out = makeTree({});
-    const result = await exec(process.execPath, [BIN, ...c.args(root, out)], { cwd: root }).then(
+    const result = await exec(process.execPath, [...CLI, ...c.args(root, out)], { cwd: root }).then(
       ({ stdout, stderr }) => ({ code: 0, stdout, stderr }),
       (err: { code: number; stdout: string; stderr: string }) => err,
     );

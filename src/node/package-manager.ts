@@ -1,0 +1,149 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { PackageManagerInfo } from '../core/package-manager';
+import { readPackageJson, usesPnpmStore } from './fs';
+
+const read = (root: string, file: string): string | undefined => {
+  try {
+    return readFileSync(join(root, file), 'utf8');
+  } catch {
+    return undefined;
+  }
+};
+const has = (root: string, file: string): boolean => existsSync(join(root, file));
+
+/** `lockfileVersion` of an npm lockfile; a corrupt or empty one only costs the hint. */
+function lockfileVersionOf(text: string | undefined): string {
+  try {
+    return String(JSON.parse(text ?? '{}').lockfileVersion ?? '');
+  } catch {
+    return '';
+  }
+}
+
+/** Corepack's field: `pnpm@9.15.9+sha512.abc` -> { name: 'pnpm', version: '9.15.9' } */
+function parsePackageManagerField(value: unknown): { name: string; version: string } | undefined {
+  const match = typeof value === 'string' ? value.match(/^([^@]+)@([^+\s]+)/) : null;
+  return match ? { name: match[1], version: match[2] } : undefined;
+}
+
+const PNPM_LOCKFILE_HINT: Record<string, string> = {
+  '9.0': '9.x',
+  '6.0': '8.x',
+  '5.4': '7.x',
+  '5.3': '6.x',
+};
+const YARN_BERRY_LOCKFILE_HINT: Record<string, string> = {
+  '8': '4.x',
+  '6': '3.x',
+  '5': '2.x',
+  '4': '2.x',
+};
+
+/**
+ * Works out which package manager produced a project's dependencies, and its version, by reading files
+ * only. A package manager is never executed: Yarn Berry would run the project's own `yarnPath` script.
+ * Exact versions are recorded by few tools: pnpm writes its own (`node_modules/.modules.yaml`), Yarn
+ * keeps it in `.yarnrc.yml`'s `yarnPath`, and any project may declare `packageManager`. npm, Yarn
+ * classic and Yarn Berry otherwise leave only their lockfile format, reported as a hint.
+ */
+export function detectPackageManager(root: string): PackageManagerInfo {
+  const declared = parsePackageManagerField(readPackageJson(root)?.packageManager);
+  const pnp = has(root, '.pnp.cjs') || has(root, '.pnp.js') || has(root, '.pnp.data.json');
+  const installedPnpm = read(root, 'node_modules/.modules.yaml')?.match(
+    /^packageManager:\s*pnpm@(\S+)/m,
+  )?.[1];
+  const layout: PackageManagerInfo['layout'] = pnp
+    ? 'pnp'
+    : usesPnpmStore(root)
+      ? 'pnpm-store'
+      : 'node_modules';
+  const yarnLock = read(root, 'yarn.lock');
+
+  const pnpmEvidence = installedPnpm || has(root, 'pnpm-lock.yaml') || layout === 'pnpm-store';
+  if (pnp || (!pnpmEvidence && yarnLock !== undefined)) {
+    const berry = pnp || !/^# yarn lockfile v1/m.test(yarnLock ?? '');
+    const lockVersion = berry ? yarnLock?.match(/^__metadata:\s*\n\s+version:\s*(\S+)/m)?.[1] : '1';
+    // Berry: `yarnPath: .yarn/releases/yarn-4.5.3.cjs`; classic: `yarn-path ".yarn/releases/yarn-1.22.19.cjs"`
+    const pathVersion = (read(root, berry ? '.yarnrc.yml' : '.yarnrc') ?? '').match(
+      /yarn-(\d+\.\d+\.\d+)[^\s"']*\.c?js/,
+    )?.[1];
+    const fromField = declared?.name === 'yarn' ? declared.version : undefined;
+    return {
+      name: 'yarn',
+      family: berry ? 'berry' : 'classic',
+      version: pathVersion ?? fromField,
+      versionHint:
+        pathVersion || fromField
+          ? undefined
+          : berry
+            ? YARN_BERRY_LOCKFILE_HINT[lockVersion ?? '']
+            : '1.x',
+      source: pathVersion
+        ? 'yarnPath in the Yarn config'
+        : fromField
+          ? 'package.json packageManager'
+          : pnp
+            ? '.pnp.cjs'
+            : 'yarn.lock',
+      lockfile: yarnLock !== undefined ? 'yarn.lock' : undefined,
+      lockfileVersion: lockVersion,
+      layout,
+    };
+  }
+
+  if (pnpmEvidence) {
+    const lockVersion = read(root, 'pnpm-lock.yaml')?.match(
+      /^lockfileVersion:\s*'?([\d.]+)'?/m,
+    )?.[1];
+    const fromField = declared?.name === 'pnpm' ? declared.version : undefined;
+    const version = installedPnpm ?? fromField;
+    return {
+      name: 'pnpm',
+      version,
+      versionHint: version ? undefined : PNPM_LOCKFILE_HINT[lockVersion ?? ''],
+      source: installedPnpm
+        ? 'node_modules/.modules.yaml'
+        : fromField
+          ? 'package.json packageManager'
+          : 'pnpm-lock.yaml',
+      lockfile: has(root, 'pnpm-lock.yaml') ? 'pnpm-lock.yaml' : undefined,
+      lockfileVersion: lockVersion,
+      layout,
+    };
+  }
+
+  const npmLock = has(root, 'package-lock.json')
+    ? 'package-lock.json'
+    : has(root, 'npm-shrinkwrap.json')
+      ? 'npm-shrinkwrap.json'
+      : undefined;
+  if (npmLock || declared?.name === 'npm') {
+    const lockVersion = npmLock ? lockfileVersionOf(read(root, npmLock)) : '';
+    const fromField = declared?.name === 'npm' ? declared.version : undefined;
+    return {
+      name: 'npm',
+      version: fromField,
+      versionHint: fromField
+        ? undefined
+        : { '1': '5 or 6', '2': '7 or 8', '3': '7 or newer' }[lockVersion],
+      source: fromField
+        ? 'package.json packageManager'
+        : (npmLock ?? 'package.json packageManager'),
+      lockfile: npmLock,
+      lockfileVersion: lockVersion || undefined,
+      layout,
+    };
+  }
+
+  // no lockfile or marker: a project installed without one, or one that only declares `packageManager`
+  return {
+    name:
+      declared && ['npm', 'yarn', 'pnpm'].includes(declared.name)
+        ? (declared.name as 'npm' | 'yarn' | 'pnpm')
+        : 'unknown',
+    version: declared?.version,
+    source: declared ? 'package.json packageManager' : 'no lockfile found',
+    layout,
+  };
+}

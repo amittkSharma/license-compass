@@ -1,10 +1,18 @@
 import { defineConfig } from 'tsup';
 
-// One entry per public import path; more are added as the code moves in (see the plan, §3).
-export default defineConfig({
-  entry: { index: 'src/index.ts' },
-  format: ['esm', 'cjs'],
-  dts: true,
-  clean: true,
-  target: 'node22',
-});
+export default defineConfig([
+  {
+    // the library: `license-compass` (runs anywhere) and `license-compass/node`
+    entry: { index: 'src/index.ts', node: 'src/node.ts' },
+    format: ['esm', 'cjs'],
+    dts: true,
+    clean: true,
+    target: 'node22',
+  },
+  {
+    entry: { cli: 'src/cli/bin.ts' },
+    format: ['esm'],
+    target: 'node22',
+    banner: { js: '#!/usr/bin/env node' },
+  },
+]);

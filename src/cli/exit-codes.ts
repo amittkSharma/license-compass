@@ -1,0 +1,22 @@
+import { CommanderError } from 'commander';
+import { LicensePolicyError } from '../core/policy';
+import { IncompleteScanError } from '../core/scan-gaps';
+
+/** What the exit code tells a build pipeline. */
+export const EXIT_CODES = {
+  ok: 0,
+  /** A failOn / onlyAllow rule was broken; the reports were written */
+  policyViolation: 1,
+  /** Dependencies are missing or unreadable; nothing was written */
+  incompleteScan: 2,
+  /** A wrong option, a broken config, an unreadable project, or anything else */
+  error: 3,
+} as const;
+
+export function exitCodeFor(err: unknown): number {
+  if (err instanceof LicensePolicyError) return EXIT_CODES.policyViolation;
+  if (err instanceof IncompleteScanError) return EXIT_CODES.incompleteScan;
+  // --help and --version end parsing with exit code 0
+  if (err instanceof CommanderError && err.exitCode === 0) return EXIT_CODES.ok;
+  return EXIT_CODES.error;
+}

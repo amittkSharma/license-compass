@@ -1,5 +1,14 @@
 /**
- * license-compass: under construction. The scanner, policy and reports move in from
- * npm-license-tracker in phase 2; until then this package exports nothing.
+ * license-compass: the parts that run anywhere, Node or browser. Scanning a project and writing reports
+ * need Node: import them from `license-compass/node`.
  */
-export {};
+export type { LicenseReport, PackageEntry } from './core/model';
+export type { PackageManagerInfo } from './core/package-manager';
+export {
+  checkLicensePolicy,
+  expandPresets,
+  LicensePolicyError,
+  POLICY_PRESETS,
+  type PolicyViolation,
+} from './core/policy';
+export { IncompleteScanError, type ScanGap } from './core/scan-gaps';
