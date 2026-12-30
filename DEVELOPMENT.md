@@ -58,6 +58,18 @@ Re-record only when a change is intended, and review the diff of the snapshot fi
 npm run test:golden:update
 ```
 
+## Tests from license-compliance-gate
+
+| Gate test file | Here |
+|---|---|
+| `policy.test.ts` (10) | `test/gate-config.test.ts`, against the translated `compliance.config.json` |
+| `scan.test.ts` (10) | `test/gate-workspaces.test.ts`; `**` patterns now work where the gate skipped them |
+| `adapter.test.ts` (5) | Covered by `buildReport` / `normalizeLicenses` in `test/units.test.ts` |
+| `report.test.ts`: dependency chains | `test/chains.test.ts` (the `why:` line) |
+| `report.test.ts`: per-repo reports in one file | Not ported: each project gets its own reports; one combined file waits for a user asking |
+| `report.test.ts`: SARIF, Excel | Not ported: SARIF is after 1.0, Excel comes with the viewer (phase 4) |
+| `lockfile.test.ts` (7) | Not ported: the lockfile mode is dropped (lockfiles miss licenses) |
+
 ## Dependency review (phase 1)
 
 The plan lists 8 runtime dependencies. Two were checked:
