@@ -9,6 +9,20 @@ third-party notices you ship, and read SBOMs.
 > [foss-notices-viewer](https://github.com/amittkSharma/foss-notices-viewer). Until its first release,
 > use those packages.
 
+## Drift
+
+`license-compass drift` compares the dependencies with a baseline file and fails only when a license is new
+since then, so an existing project can adopt it without fixing everything first:
+
+```sh
+npx license-compass drift            # first run: saves license-compass.baseline.json; commit it
+npx license-compass drift            # later runs: exit 1 if a license appeared since the baseline
+npx license-compass drift --update-baseline   # accept the changes
+```
+
+`--fail-on-change` fails on any change instead. license-compliance-gate's `.compliance/baseline.json` is read
+with `--baseline`.
+
 ## Exit codes
 
 | Code | Meaning |

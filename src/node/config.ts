@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { readPackageJson, realPath } from './fs';
 import { GATE_CONFIG_FILE, isGateConfig, translateGateConfig } from './gate-config';
-import type { RunOptions } from './options';
+import type { Log, RunOptions } from './options';
 import { findWorkspaceRoot } from './workspaces';
 
 export const CONFIG_FILE = 'license-compass.json';
@@ -173,4 +173,32 @@ export function loadConfig(path: string, config: true | string): LoadedConfig | 
     if (source) return load(source, dir);
   }
   return undefined;
+}
+
+/**
+ * The options in effect: those given, then the config file's for any left out. A config with another
+ * tool's name or format gets a notice on `log`.
+ */
+export function withConfig(
+  given: RunOptions,
+  log: Log,
+): { options: RunOptions; config?: LoadedConfig } {
+  const config = given.config ? loadConfig(given.path, given.config) : undefined;
+  if (config?.renameTo) {
+    log.warn(
+      `Notice: ${config.label} has npm-license-tracker's name; rename it to ${config.renameTo}`,
+    );
+  }
+  if (config?.fromGate) {
+    log.warn(
+      `Notice: ${config.label} is license-compliance-gate's policy, read as ${JSON.stringify(config.options)}; put that in license-compass.json instead`,
+    );
+    for (const difference of config.fromGate.differences) log.warn(`  ${difference}`);
+  }
+
+  const set = Object.entries(given).filter(([, value]) => value !== undefined);
+  return {
+    options: { ...config?.options, ...Object.fromEntries(set), path: given.path },
+    config,
+  };
 }

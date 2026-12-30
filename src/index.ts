@@ -2,7 +2,13 @@
  * license-compass: the parts that run anywhere, Node or browser. Scanning a project and writing reports
  * need Node: import them from `license-compass/node`.
  */
-export type { LicenseReport, PackageEntry } from './core/model';
+export {
+  compareSnapshots,
+  type Drift,
+  LicenseDriftError,
+  type LicenseSnapshot,
+} from './core/drift';
+export type { DependencyChain, LicenseReport, PackageEntry } from './core/model';
 export type { PackageManagerInfo } from './core/package-manager';
 export {
   checkLicensePolicy,

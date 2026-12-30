@@ -50,18 +50,66 @@ Exit codes:
   3  a wrong option, a broken config file, or another error
 With several projects, the most serious of their results (every project is scanned).`;
 
-export function buildProgram(version: string): Command {
-  return new Command()
-    .name('license-compass')
-    .description('Write a license report for every dependency of a project (npm, Yarn and pnpm).')
-    .version(version)
-    .argument('[folders...]', 'The projects to scan: folders that have a package.json')
-    .option('--path <folder>', 'The project to scan, if no folder is given before the options')
+/** What the commands do; the program only parses. */
+export interface Actions {
+  scan(folders: string[], options: CliOptions): Promise<unknown>;
+  drift(folder: string | undefined, options: CliDriftOptions): Promise<unknown>;
+}
+
+export interface CliDriftOptions
+  extends Pick<
+    CliOptions,
+    | 'path'
+    | 'config'
+    | 'production'
+    | 'excludePrivatePackages'
+    | 'excludePackages'
+    | 'clarificationsFile'
+    | 'allowIncomplete'
+  > {
+  baseline?: string;
+  updateBaseline?: boolean;
+  failOnChange?: boolean;
+}
+
+/** The options that choose what is scanned, shared by every command that scans. */
+const withScanOptions = (command: Command): Command =>
+  command
     .option(
       '--config <file>',
       'Read options from this file (default: license-compass.json or "licenseCompass" in package.json, if there is one)',
     )
     .option('--no-config', 'Read no config file')
+    .option('--production', 'Skip devDependencies and anything only they need')
+    .option('--excludePrivatePackages', 'Leave out packages marked "private": true')
+    .option(
+      '--excludePackages <list>',
+      'Leave out packages by full name: "name", "name@major" or "name@version", separated by ";"',
+    )
+    .option('--clarificationsFile <file>', 'JSON file that states licenses the tool cannot detect')
+    .option(
+      '--allowIncomplete',
+      'Go on even if some dependencies are missing or unreadable (prints a warning)',
+    );
+
+const DRIFT_HELP = `
+Without a baseline, the scan is saved as one and the run passes. Commit the baseline file: a change to it
+shows in the code review.
+
+Exit codes:
+  0  no license is new since the baseline (or --update-baseline accepted the changes)
+  1  a license is new since the baseline (with --fail-on-change: anything changed)
+  2  the scan is incomplete: a dependency is missing or unreadable
+  3  a wrong option, an unreadable baseline, or another error`;
+
+export function buildProgram(version: string, actions: Actions): Command {
+  const program = new Command()
+    .name('license-compass')
+    .description('Write a license report for every dependency of a project (npm, Yarn and pnpm).')
+    .version(version)
+    .enablePositionalOptions() // so an option after "drift" is the subcommand's
+    .argument('[folders...]', 'The projects to scan: folders that have a package.json')
+    .option('--path <folder>', 'The project to scan, if no folder is given before the options')
     .option(
       '--format <list>',
       'Reports to write besides the JSON: csv, html, junit, markdown (comma-separated), or "all"',
@@ -75,7 +123,6 @@ export function buildProgram(version: string): Command {
       "For build pipelines: write the reports straight into the output folder, replacing the last run's, and copy no license files",
     )
     .option('--noLicenseFiles', 'Do not copy the license files into licenses/ next to the reports')
-    .option('--production', 'Skip devDependencies and anything only they need')
     .option(
       '--failOn <list>',
       'Exit 1 if a package has one of these licenses, e.g. "GPL-3.0;AGPL-3.0"',
@@ -83,24 +130,41 @@ export function buildProgram(version: string): Command {
     .option(
       '--onlyAllow <list>',
       'Exit 1 unless every package\'s license is covered, e.g. "MIT;ISC"',
-    )
-    .option('--excludePrivatePackages', 'Leave out packages marked "private": true')
-    .option(
-      '--excludePackages <list>',
-      'Leave out packages by full name: "name", "name@major" or "name@version", separated by ";"',
-    )
-    .option('--clarificationsFile <file>', 'JSON file that states licenses the tool cannot detect')
-    .option(
-      '--allowIncomplete',
-      'Write the report even if some dependencies are missing or unreadable (prints a warning)',
-    )
+    );
+  withScanOptions(program)
     .option('--isExcel', 'Same as --format csv')
     .option('--isHtml', 'Same as --format html')
     .option('--isJunit', 'Same as --format junit')
     .option('--isMarkdown', 'Same as --format markdown')
     .addHelpText('after', HELP_AFTER)
-    .exitOverride()
-    .configureOutput({ writeErr: () => {} }); // the caller prints errors, once, in its own format
+    .action(async (folders: string[], options: CliOptions) => {
+      await actions.scan(folders, options);
+    });
+
+  withScanOptions(
+    program
+      .command('drift')
+      .description(
+        'Compare the dependencies with a saved baseline: fail when a license is new since then',
+      )
+      .argument('[folder]', 'The project (default: --path, or the current folder)')
+      .option('--path <folder>', 'The project, if no folder is given')
+      .option(
+        '--baseline <file>',
+        'The baseline file (default: license-compass.baseline.json in the project)',
+      )
+      .option('--update-baseline', 'Accept the changes: save this scan as the baseline')
+      .option('--fail-on-change', 'Fail on any change, not only on a new license'),
+  )
+    .addHelpText('after', DRIFT_HELP)
+    .action(async (folder: string | undefined, options: CliDriftOptions) => {
+      await actions.drift(folder, options);
+    });
+
+  for (const command of [program, ...program.commands]) {
+    command.exitOverride().configureOutput({ writeErr: () => {} }); // the caller prints errors, once
+  }
+  return program;
 }
 
 /** The projects to scan: the folders given, then `--path`. */
