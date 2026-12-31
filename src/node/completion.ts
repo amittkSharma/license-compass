@@ -3,15 +3,12 @@ import { mapLimit } from './pool';
 import type { DeclaredDependency } from './project';
 import type { LicenseMap, ScanFilters } from './scanner';
 
-/** Scans the one package folder `dir` with the scanner. */
 export type ScanDirectory = (dir: string) => Promise<LicenseMap>;
 
 /**
- * Completes a scan the scanner only partly managed. It finds packages that are installed (a scanned
- * package depends on them) but missing from the result, scans each of those folders on its own, and
- * repeats until the dependency tree is covered. This is how pnpm's symlinked layout is read: the
- * scanner sees the packages linked in `node_modules`, and their dependencies are siblings inside the
- * `.pnpm` store that it does not follow. A flat install has no gaps, so nothing extra is scanned.
+ * Scans, folder by folder, every installed package the result is missing, until the tree is covered. This is
+ * how pnpm's layout is read: the scanner sees the links in `node_modules` but not their dependencies, which
+ * are siblings in the `.pnpm` store. A flat install has no gaps, so nothing extra is scanned.
  */
 export async function completeScan(
   root: string,
@@ -31,7 +28,7 @@ export async function completeScan(
       ),
     ];
     if (!dirs.length) return result;
-    for (const dir of dirs) tried.add(dir); // a folder that yields nothing is not retried forever
+    for (const dir of dirs) tried.add(dir); // a folder that yields nothing must not loop forever
     for (const found of await mapLimit(dirs, 8, scanDirectory)) Object.assign(result, found);
   }
 }

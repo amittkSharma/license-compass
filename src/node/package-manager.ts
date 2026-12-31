@@ -41,11 +41,10 @@ const YARN_BERRY_LOCKFILE_HINT: Record<string, string> = {
 };
 
 /**
- * Works out which package manager produced a project's dependencies, and its version, by reading files
- * only. A package manager is never executed: Yarn Berry would run the project's own `yarnPath` script.
- * Exact versions are recorded by few tools: pnpm writes its own (`node_modules/.modules.yaml`), Yarn
- * keeps it in `.yarnrc.yml`'s `yarnPath`, and any project may declare `packageManager`. npm, Yarn
- * classic and Yarn Berry otherwise leave only their lockfile format, reported as a hint.
+ * Works out which package manager installed the project, and its version, from files alone: running one
+ * would let Yarn Berry execute the project's `yarnPath` script. Only pnpm (`node_modules/.modules.yaml`),
+ * Yarn's `yarnPath` and a `packageManager` field record an exact version; otherwise the lockfile format
+ * gives a hint.
  */
 export function detectPackageManager(root: string): PackageManagerInfo {
   const declared = parsePackageManagerField(readPackageJson(root)?.packageManager);
@@ -127,9 +126,7 @@ export function detectPackageManager(root: string): PackageManagerInfo {
       versionHint: fromField
         ? undefined
         : { '1': '5 or 6', '2': '7 or 8', '3': '7 or newer' }[lockVersion],
-      source: fromField
-        ? 'package.json packageManager'
-        : (npmLock ?? 'package.json packageManager'),
+      source: fromField || !npmLock ? 'package.json packageManager' : npmLock,
       lockfile: npmLock,
       lockfileVersion: lockVersion || undefined,
       layout,

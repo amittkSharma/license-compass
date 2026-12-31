@@ -14,14 +14,13 @@ const TIER_PRESETS: Record<string, string | undefined> = {
   proprietary: undefined,
 };
 
-export interface TranslatedGateConfig {
-  /** The license-compass options with the same effect */
+interface TranslatedGateConfig {
   options: { failOn?: string[] };
   /** Where the translation differs from the gate's check, one line each */
   differences: string[];
 }
 
-/** True for an object that only has the gate's keys, such as a file passed to the gate's `--policy`. */
+/** An object with only the gate's keys, such as a file passed to the gate's `--policy`. */
 export const isGateConfig = (data: unknown): boolean =>
   typeof data === 'object' &&
   data !== null &&
@@ -32,7 +31,6 @@ export const isGateConfig = (data: unknown): boolean =>
 const isStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-/** The preset whose licenses include `id`, if any. */
 const presetOf = (id: string): string | undefined =>
   Object.entries(POLICY_PRESETS).find(([, ids]) =>
     ids.some((known) => known.toLowerCase() === id.toLowerCase()),
@@ -93,13 +91,11 @@ export function translateGateConfig(data: unknown, label: string): TranslatedGat
   for (const [id, tier] of Object.entries(licenseRiskMap as Record<string, unknown>)) {
     const blocked = tiers.includes(String(tier));
     const isExpression = /[\s()]/.test(id.trim());
+    const preset = presetOf(id);
     if (blocked && !isExpression) {
       failOn.add(id);
-    } else if (
-      isExpression ||
-      (presetOf(id) && `@${presetOf(id)}` !== TIER_PRESETS[String(tier)])
-    ) {
-      // moving a license to another tier, or rating a whole expression, has no license-compass equivalent
+    } else if (isExpression || (preset && `@${preset}` !== TIER_PRESETS[String(tier)])) {
+      // license-compass cannot move a license to another tier or rate a whole expression
       differences.push(
         `licenseRiskMap "${id}": "${tier}" is dropped; the license is checked as itself`,
       );

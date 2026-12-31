@@ -9,17 +9,16 @@ import {
 import type { DeclaredDependency } from './project';
 
 /** The project or one of its workspace members, as the first link of a chain. */
-export interface ChainStart {
+interface ChainStart {
   name: string;
   dir: string;
   declared: DeclaredDependency[];
 }
 
 /**
- * The shortest chain from the project (or a workspace member) to each installed package, keyed like the
- * report. Dependencies resolve the way Node resolves them, from where each package is installed, so a
- * hoisted package is reached through the package that needs it. A package that production code can load
- * gets a production chain even when a shorter one runs through a devDependency.
+ * The shortest chain from the project or a workspace member to each installed package, keyed like the
+ * report. Each name resolves from where its parent is installed, as Node does, so a hoisted package is
+ * reached through the package that needs it. Production chains win over shorter ones through a devDependency.
  */
 export function dependencyChains(
   starts: ChainStart[],

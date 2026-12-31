@@ -12,22 +12,20 @@ export interface DeclaredDependency {
   type: 'dependency' | 'devDependency' | 'optionalDependency' | 'peerDependency';
 }
 
-/** What the scan needs from the project's own package.json. */
-export interface ProjectInfo {
-  /** The project's `name` (its folder name when package.json has none) */
+interface ProjectInfo {
+  /** package.json's `name`, else the folder name */
   name: string;
-  /** The scanner's key for the project itself (`name@version`), when it has both */
+  /** `name@version`, when package.json has both */
   rootKey?: string;
   declared: DeclaredDependency[];
 }
 
-/** Only a plain `name: "range"` object is a dependency list; anything else in package.json is ignored. */
+/** Anything but a plain `name: "range"` object is ignored. */
 const entriesOf = (value: unknown): [string, string][] =>
   value && typeof value === 'object' && !Array.isArray(value)
     ? Object.entries(value).filter((e): e is [string, string] => typeof e[1] === 'string')
     : [];
 
-/** Every dependency a package.json declares, from its four dependency lists. */
 export function declaredDependencies(manifest: Record<string, unknown>): DeclaredDependency[] {
   const lists: [DeclaredDependency['type'], unknown][] = [
     ['dependency', manifest.dependencies],
@@ -50,13 +48,11 @@ const readManifest = (dir: string): unknown => readJsonOrUndefined(join(dir, 'pa
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** What the package.json in `dir` declares; nothing when it is missing or unreadable. */
 export function declaredIn(dir: string): DeclaredDependency[] {
   const manifest = readManifest(dir);
   return isObject(manifest) ? declaredDependencies(manifest) : [];
 }
 
-/** Reads the scanned project's own package.json; fails when there is none or it isn't a JSON object. */
 export function readProject(path: string): ProjectInfo {
   const manifest = readManifest(path);
   if (!isObject(manifest)) {

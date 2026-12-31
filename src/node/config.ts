@@ -116,7 +116,7 @@ interface ConfigSource {
   gate?: boolean;
 }
 
-/** The options a config holds, translated first when it is license-compliance-gate's policy. */
+/** A license-compliance-gate policy is translated first. */
 function load(source: ConfigSource, baseDir: string): LoadedConfig {
   const { label, renameTo } = source;
   const data = source.data();
@@ -125,7 +125,6 @@ function load(source: ConfigSource, baseDir: string): LoadedConfig {
   return { label, options, fromGate: { differences } };
 }
 
-/** The config sources found in `dir`. */
 function sourcesIn(dir: string, name: (file: string) => string): ConfigSource[] {
   const manifest = readPackageJson(dir) as Record<string, unknown> | undefined;
   const sources: ConfigSource[] = [];
@@ -156,11 +155,10 @@ function sourcesIn(dir: string, name: (file: string) => string): ConfigSource[] 
 }
 
 /**
- * The options from a config file: `config` names one, or with `true` it is looked for in `path`, then in
- * the workspace root `path` belongs to (never further up). Either `license-compass.json` or a
- * `"licenseCompass"` key in package.json (npm-license-tracker's names work too, and so does
- * license-compliance-gate's `compliance.config.json`, translated); the first folder that has one wins, and a
- * folder with more than one is an error.
+ * The options from the config file `config` names, or with `true` the one found in `path` or else its
+ * workspace root (never further up). `license-compass.json`, a `"licenseCompass"` key in package.json,
+ * npm-license-tracker's names and license-compliance-gate's policy are all read; a folder with more than one
+ * is an error.
  */
 export function loadConfig(path: string, config: true | string): LoadedConfig | undefined {
   const name = (file: string) =>
@@ -185,10 +183,7 @@ export function loadConfig(path: string, config: true | string): LoadedConfig | 
   return undefined;
 }
 
-/**
- * The options in effect: those given, then the config file's for any left out. A config with another
- * tool's name or format gets a notice on `log`.
- */
+/** The options given, with the config file's filling in any left out. Another tool's config gets a notice. */
 export function withConfig(
   given: RunOptions,
   log: Log,

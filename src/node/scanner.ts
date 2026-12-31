@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { resolve } from 'node:path';
 
-/** One package as license-checker-rseidelsohn reports it, with our custom format. */
+/** One package as license-checker-rseidelsohn reports it with `customFormat`. */
 export interface LicenseInfo {
   name?: string;
   licenses?: string | string[];
@@ -11,16 +11,15 @@ export interface LicenseInfo {
   email?: string;
   description?: string;
   version?: string;
-  /** Directory the package is installed in */
+  /** Folder the package is installed in */
   path?: string;
-  /** Set by readers that know the dependency graph (Plug'n'Play): declared by the project itself */
+  /** Set only by readers that know the dependency graph (Plug'n'Play) */
   direct?: boolean;
 }
 
 /** The scanner's result, keyed by `name@version`. */
 export type LicenseMap = Record<string, LicenseInfo>;
 
-/** Which packages a scan leaves out. */
 export interface ScanFilters {
   /** Skip devDependencies (and everything only they pull in) */
   production?: boolean;
@@ -30,11 +29,10 @@ export interface ScanFilters {
   excludePackages?: string[];
 }
 
-/** Our placeholders, so a value the package doesn't provide can be told apart from a real one. */
+/** Marks a value the package does not provide, so it can be told apart from a real one. */
 export const PLACEHOLDER_PREFIX = '<<Default';
 
-// `publisher` and `email` are intentionally absent: the scanner fills them from the package's
-// `author`, and a placeholder here would overwrite that real value.
+// no `publisher` or `email`: the scanner fills them from `author`, and a placeholder would overwrite it
 const customFormat = {
   name: '<<Default Name>>',
   description: '<<Default Description>>',
@@ -56,8 +54,8 @@ interface InitOptions {
 }
 
 /**
- * Scans `dir` and every package installed beneath it. `clarificationsFile` must have been validated
- * already (see clarifications.ts): this runs once per package folder in pnpm and Plug'n'Play projects.
+ * Scans `dir` and every package installed beneath it. Validate `clarificationsFile` first (see
+ * clarifications.ts): this runs once per package folder in pnpm and Plug'n'Play projects.
  */
 export async function scanFolder(
   dir: string,
@@ -74,7 +72,7 @@ export async function scanFolder(
     () =>
       new Promise<LicenseMap>((resolvePromise, reject) => {
         scanner.init(init, (err, result) => {
-          // a project with no dependencies (or a name npm rejects, such as "My App") has nothing to report
+          // no dependencies, or a project name npm rejects such as "My App"
           if (err && /No packages found/.test(String(err))) return resolvePromise({});
           if (err) return reject(new Error(`Cannot read the packages installed in ${dir}: ${err}`));
           resolvePromise(result as unknown as LicenseMap);
@@ -87,12 +85,11 @@ let quietScans = 0;
 let realExistsSync: typeof fs.existsSync | undefined;
 
 /**
- * license-checker-rseidelsohn 4.4.2 calls `fs.existsSync(undefined)` for a dependency it can't place (one
- * that isn't installed, or lives where it doesn't look). Node answers `false`, and from Node 24 also prints
- * a DEP0187 deprecation warning for it, which users would see on every such run. While a scan runs, a call
- * without a path gets the same `false` without the warning; any other call goes to Node untouched.
- * ponytail: patches the shared `fs` object for the duration of a scan; drop it once the scanner is upgraded
- * (its 6.x line needs Node 24, see DEVELOPMENT.md).
+ * license-checker-rseidelsohn 4.4.2 calls `fs.existsSync(undefined)` for a dependency it cannot place, and
+ * Node 24 prints a DEP0187 warning for each. While a scan runs, such a call gets `false` silently; any other
+ * call goes to Node untouched.
+ * ponytail: patches the shared `fs` object during a scan; drop it with the scanner upgrade to 6.x, which
+ * needs Node 24 (see DEVELOPMENT.md).
  */
 async function withQuietExistsSync<T>(scan: () => Promise<T>): Promise<T> {
   if (quietScans++ === 0) {

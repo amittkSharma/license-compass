@@ -9,11 +9,10 @@ import type { DeclaredDependency } from './project';
 import { type LicenseInfo, type LicenseMap, PLACEHOLDER_PREFIX } from './scanner';
 import { readVirtualFile } from './zip';
 
-export { NO_INFO_FOUND };
-/** What the scanner (and the report) says when a package has no license file */
+/** What the scanner and the report say when a package has no license file. */
 export const NO_LICENSE_FILE = 'none';
 
-/** The scanner's placeholder, or an empty value, means the package doesn't provide it. */
+/** The scanner's placeholder or an empty value means the package does not provide it. */
 const provided = <T>(value: T | undefined): T | undefined =>
   value === undefined ||
   value === '' ||
@@ -21,7 +20,7 @@ const provided = <T>(value: T | undefined): T | undefined =>
     ? undefined
     : value;
 
-/** The scanner gives a string, or an array for a package with several licenses. */
+/** The scanner gives an array for a package with several licenses. */
 export function normalizeLicenses(licenses: string | string[] | undefined): string {
   const names = ([] as (string | undefined)[])
     .concat(licenses)
@@ -31,9 +30,8 @@ export function normalizeLicenses(licenses: string | string[] | undefined): stri
 }
 
 /**
- * Where the dependencies that the project and its workspace members declare are installed. A package is
- * "direct" when Node would load it for a declared name from there (walking up `node_modules`, so hoisted
- * packages count), whatever range was declared. Compared by real path (pnpm, links).
+ * Real paths of what the project and its members declare, resolved as Node would, so a hoisted package
+ * counts as direct whatever range was declared.
  */
 function declaredLocations(projects: Manifest[]): Set<string> {
   return new Set(
@@ -46,10 +44,8 @@ function declaredLocations(projects: Manifest[]): Set<string> {
 }
 
 /**
- * When one version can be reached in several places (nested copies, or one folder through a link), the
- * scanner reads them concurrently and reports whichever came last, so the paths (license file, and the
- * location `direct` is decided by) changed between runs. Each entry names the same copy every time, see
- * `preferredCopy`. Copies of one version are the same files.
+ * Points each entry at its `preferredCopy`. When one version is installed in several places, the scanner
+ * reports whichever copy it read last, so its paths, and with them `direct`, would vary between runs.
  */
 export function withPreferredCopies(result: LicenseMap, copies: Map<string, string[]>): LicenseMap {
   return Object.fromEntries(
@@ -67,13 +63,13 @@ export function withPreferredCopies(result: LicenseMap, copies: Map<string, stri
   );
 }
 
-/** The opening words of a license text (not just its name): MIT, BSD, ISC, Apache, GPL family, MPL, Unlicense. */
+/** Opening words of the MIT, BSD, ISC, Apache, GPL family, MPL and Unlicense texts. */
 const LICENSE_TEXT =
   /permission is hereby granted|redistribution and use in source and binary forms|permission to use, copy, modify|apache license,? version|gnu (?:affero |lesser |library )?general public license|mozilla public license|this is free and unencumbered software/i;
 
 /**
- * The scanner falls back to the README when a package has no LICENSE file, so a README that only says
- * "License: MIT" was copied and counted as a license file. A README counts only if it holds license text.
+ * The scanner falls back to the README when a package has no LICENSE file. A README counts only if it
+ * holds license text, not just a line such as "License: MIT".
  */
 function licenseFileOf(info: LicenseInfo): string | undefined {
   const file = info.licenseFile;
@@ -83,22 +79,19 @@ function licenseFileOf(info: LicenseInfo): string | undefined {
   return LICENSE_TEXT.test(text) ? file : NO_LICENSE_FILE;
 }
 
-export interface InventoryInput {
-  /** The scanned project folder */
+interface InventoryInput {
   path: string;
   scanned: LicenseMap;
-  /** What the project's package.json declares */
   declared: DeclaredDependency[];
-  /** The scanner's key for the project itself, which is not one of its dependencies */
+  /** The scanner's key for the project itself, which is left out */
   rootKey?: string;
   packageManager?: PackageManagerInfo;
-  /** Workspace members: what they declare is direct too */
   members?: Manifest[];
 }
 
 /**
- * A package's metadata made safe to print (see safe-text.ts): it ends up in build logs, the run summary and
- * error messages. The license file is a path the tool reads, so it is kept as it is.
+ * Package metadata ends up in build logs and error messages, so it is made safe to print (see safe-text.ts).
+ * The license file is a path the tool reads, so it stays as it is.
  */
 const printableEntry = (entry: PackageEntry): PackageEntry =>
   Object.fromEntries(
@@ -108,7 +101,7 @@ const printableEntry = (entry: PackageEntry): PackageEntry =>
     ]),
   ) as unknown as PackageEntry;
 
-/** Turns the scanner's result into the report: one entry per package, keyed `name:version`. */
+/** One report entry per package, keyed `name:version`. */
 export function buildReport(input: InventoryInput): LicenseReport {
   const { path, scanned, declared, rootKey, packageManager, members = [] } = input;
   const directLocations = declaredLocations([

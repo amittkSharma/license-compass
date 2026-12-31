@@ -41,7 +41,6 @@ export interface ScanResult {
   why(key: string): DependencyChain | undefined;
 }
 
-/** What the scan of the packages produced, before it becomes a report. */
 interface Scanned {
   result: LicenseMap;
   gaps: ScanGap[];
@@ -50,16 +49,15 @@ interface Scanned {
 }
 
 /**
- * Scans the project in `path`: which packages are installed, with which licenses, and what is missing.
- * Reads Plug'n'Play projects from Yarn's archives, and everything else from node_modules (completing what
- * the scanner misses in pnpm's layout). Monorepos are scanned from the root, with every workspace member.
+ * Scans the project in `path` for its installed packages, their licenses, and what is missing. A monorepo
+ * is scanned from the root with every workspace member.
  */
 export async function scanProject(path: string, options: ScanOptions = {}): Promise<ScanResult> {
   const clarified = options.clarificationsFile
     ? readClarificationKeys(resolve(options.clarificationsFile))
     : [];
   const project = readProject(path);
-  // run from inside a workspace member, the install (lockfile, node_modules, .pnp.cjs) is the workspace root's
+  // inside a workspace member, the lockfile, node_modules and .pnp.cjs belong to the workspace root
   const workspaceRoot = findWorkspaceRoot(path);
   const packageManager = detectPackageManager(workspaceRoot ?? path);
   if (workspaceRoot && packageManager.layout === 'pnp') {
@@ -72,7 +70,7 @@ export async function scanProject(path: string, options: ScanOptions = {}): Prom
     label: `${relative(realPath(path), dir).split(sep).join('/')}/package.json`,
     declared: declaredIn(dir),
   }));
-  // each package folder is scanned whole: production is worked out here, from every workspace member
+  // the scanner's own production mode sees only one package.json; production is worked out in scanNodeModules
   const scanDirectory: ScanDirectory = (dir) => scanFolder(dir, { ...options, production: false });
   const read = cachedManifests();
 
@@ -115,8 +113,8 @@ export async function scanProject(path: string, options: ScanOptions = {}): Prom
 }
 
 /**
- * Leaves out every license file that links outside its package (see `linksOutside`); returns a warning for
- * each. The scanner skips such links today; this keeps it so if the scanner changes.
+ * Drops every license file that links outside its package (see `linksOutside`) and returns a warning for
+ * each. The scanner already skips them; this guards against that changing.
  */
 export function dropOutsideLinks(report: LicenseReport): string[] {
   const warnings: string[] = [];
@@ -133,9 +131,9 @@ export function dropOutsideLinks(report: LicenseReport): string[] {
 }
 
 /**
- * The scanner reads node_modules; a layout it only partly reads (pnpm's symlinked store) is completed.
- * Its own production mode starts from the root package.json alone, which in a monorepo declares only
- * tooling, so the whole tree is read and production is worked out here, from the root and every member.
+ * Reads node_modules, completing what the scanner misses in pnpm's symlinked store. The scanner's production
+ * mode starts from the root package.json alone, which in a monorepo declares only tooling, so production is
+ * worked out here from the root and every member.
  */
 async function scanNodeModules(
   path: string,
@@ -153,8 +151,9 @@ async function scanNodeModules(
     filters,
     scanDirectory,
   );
-  // the project and its workspace members are its own code, not dependencies
-  const own = new Set([path, ...members.map((m) => m.dir)].map(realPath));
+  const ownDirs = [path, ...members.map((m) => m.dir)];
+  // the project and its members are its own code, not dependencies
+  const own = new Set(ownDirs.map(realPath));
   const needed =
     options.production &&
     productionPackages([{ dir: path, label: 'package.json', declared }, ...members], read);
@@ -163,7 +162,7 @@ async function scanNodeModules(
       ([key, info]) => !(info.path && own.has(realPath(info.path))) && (!needed || needed.has(key)),
     ),
   );
-  const copies = installedCopies([path, ...members.map((m) => m.dir)], read);
+  const copies = installedCopies(ownDirs, read);
   const result = withPreferredCopies(dependencies, copies);
   return {
     result,

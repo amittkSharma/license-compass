@@ -11,33 +11,30 @@ import type { DeclaredDependency } from './project';
 import type { LicenseMap, ScanFilters } from './scanner';
 
 type Options = ScanFilters & {
-  /** The project's workspace members: their dependencies are checked like the project's own */
   members?: Manifest[];
   read?: ManifestReader;
 };
 
-/** A folder of the project's own code (the project or a workspace member) and what it declares. */
+/** The project or a workspace member, and what it declares. */
 export interface Manifest {
   dir: string;
-  /** how a gap names it: `package.json`, `packages/app/package.json` */
+  /** How a gap names it: `package.json`, `packages/app/package.json` */
   label: string;
   declared: DeclaredDependency[];
 }
 
-/** Whether the user's exclusion options leave this package out (the scanner's own prefix rule). */
 export const isExcludedPackage = (pkg: PackageJson, options: Options): boolean =>
   (!!options.excludePrivatePackages && !!pkg.private) ||
   (options.excludePackages ?? []).some((pattern) => matchesExclusion(packageKey(pkg), pattern));
 
-/** The scanner's own rule: `name`, `name@major` or `name@version`, matched as a prefix of `name@version`. */
+/** The scanner's rule: `name`, `name@major` or `name@version`, matched as a prefix of `name@version`. */
 const matchesExclusion = (key: string, pattern: string): boolean =>
   key.startsWith(pattern.lastIndexOf('@') > 0 ? pattern : `${pattern}@`);
 
 /**
- * Checks that the scan really covers the dependency tree. Every required dependency of the project and
- * of each scanned package must be installed *and* be in the scan result. Without this, an uninstalled
- * project or an unreadable layout (pnpm) produces a confident but empty or partial report.
- * Packages the user excluded on purpose (private, `excludePackages`) are not gaps.
+ * Checks that the scan covers the dependency tree: every required dependency of the project and of each
+ * scanned package must be installed and in the result. Without this, an uninstalled project or a layout the
+ * scanner cannot read gives an empty or partial report that looks complete. Excluded packages are not gaps.
  */
 export function findScanGaps(
   root: string,
@@ -45,24 +42,21 @@ export function findScanGaps(
   scanned: LicenseMap,
   options: Options = {},
 ): ScanGap[] {
-  // the scanner keys its result by `name@version`: copies of one version installed in several places
-  // (nested node_modules) are a single entry, so identity, not location, says whether a package was read
+  // the result is keyed by `name@version`, one entry for every copy of a version, so identity rather
+  // than location says whether a package was read
   const scannedKeys = new Set(Object.keys(scanned));
   const read = options.read ?? readPackageJson;
-  const isExcluded = (pkg: PackageJson): boolean => isExcludedPackage(pkg, options);
   const projects: Manifest[] = [
     { dir: root, label: 'package.json', declared },
     ...(options.members ?? []),
   ];
-  // a member is the project's own code, not a dependency; its own dependencies are checked below
   const own = new Set(projects.map((p) => realPath(p.dir)));
 
   const gaps = new Map<string, ScanGap>();
-  /** Packages to look beneath: everything scanned, plus excluded ones (their dependencies still count) */
+  // packages to look beneath: everything scanned, plus excluded ones, whose dependencies still count
   const queue: { dir: string; label: string }[] = [];
   const visited = new Set<string>();
-  const enqueue = (dir: string, label: string) => {
-    const real = realPath(dir);
+  const enqueue = (real: string, label: string) => {
     if (visited.has(real)) return;
     visited.add(real);
     queue.push({ dir: real, label });
@@ -70,46 +64,41 @@ export function findScanGaps(
 
   const check = (found: ReturnType<typeof resolveInstalled>, name: string, requiredBy: string) => {
     if (!found) {
-      // the first reason found is kept (the project's own package.json is checked first)
+      // first reason wins, and the project's own package.json is checked first
       const key = `not-installed:${name}`;
       if (!gaps.has(key)) gaps.set(key, { kind: 'not-installed', what: name, requiredBy });
       return;
     }
     const what = packageKey(found.pkg);
-    if (scannedKeys.has(what) || own.has(realPath(found.dir))) return;
-    if (isExcluded(found.pkg)) {
-      // left out on purpose, but whatever it needs is still installed and still belongs in the report
-      enqueue(found.dir, what);
+    if (scannedKeys.has(what)) return;
+    const dir = realPath(found.dir);
+    if (own.has(dir)) return;
+    if (isExcludedPackage(found.pkg, options)) {
+      // left out on purpose, but what it needs still belongs in the report
+      enqueue(dir, what);
       return;
     }
     const key = `not-scanned:${what}`;
-    if (!gaps.has(key)) {
-      gaps.set(key, { kind: 'not-scanned', what, requiredBy, dir: realPath(found.dir) });
-    }
+    if (!gaps.has(key)) gaps.set(key, { kind: 'not-scanned', what, requiredBy, dir });
   };
 
-  // what the project and its members declare (devDependencies too, unless they were left out on purpose)
   for (const project of projects) {
     for (const d of project.declared) {
       if (options.production && d.type === 'devDependency') continue;
       const found = resolveInstalled(project.dir, d.name, read);
-      // an optional or peer dependency may be absent (another platform's binary, a peer nobody installed)
+      // may be absent: another platform's binary, a peer nobody installed
       if (!found && (d.type === 'optionalDependency' || d.type === 'peerDependency')) continue;
       check(found, d.name, project.label);
     }
   }
   for (const info of Object.values(scanned)) {
-    if (info.path) enqueue(info.path, `${info.name}@${info.version}`);
+    if (info.path) enqueue(realPath(info.path), `${info.name}@${info.version}`);
   }
-  // what every one of those packages needs to run (optional dependencies may legitimately be absent)
   for (let i = 0; i < queue.length; i++) {
     const { dir, label } = queue[i];
     const pkg = read(dir);
-    // Packages such as esbuild list their platform binaries ONLY under `optionalDependencies`, so both
-    // lists are read. An optional dependency may be absent (the binary for another platform), but when it
-    // IS installed (the one for this platform) it belongs in the report like any other package.
-    // A peer dependency is installed by whoever uses the package; when it IS installed it loads at run time
-    // and is reported (as productionPackages does), when nobody installed it that is not a gap.
+    // esbuild lists its platform binaries only under optionalDependencies, and a peer is installed by
+    // whoever uses the package. Either may be absent; when installed, it loads at run time and is reported.
     const optional = pkg?.optionalDependencies ?? {};
     const peers = pkg?.peerDependencies ?? {};
     for (const name of new Set([
@@ -126,9 +115,8 @@ export function findScanGaps(
 }
 
 /**
- * `name@version` of every package production code can load: what the project and its workspace members
- * declare outside devDependencies, then whatever those need (dependencies, optional dependencies, and
- * peer dependencies that are installed), each resolved from where it is installed, as Node resolves it.
+ * `name@version` of every package production code can load: what the project and its members declare
+ * outside devDependencies, and everything installed that those need, resolved as Node resolves it.
  */
 export function productionPackages(
   projects: Manifest[],
@@ -139,7 +127,7 @@ export function productionPackages(
   const queue: string[] = [];
   const visit = (from: string, name: string) => {
     const found = resolveInstalled(from, name, read);
-    if (!found) return; // a missing one is a gap, reported by findScanGaps
+    if (!found) return; // findScanGaps reports it
     keys.add(packageKey(found.pkg));
     const real = realPath(found.dir);
     if (!visited.has(real)) {

@@ -29,7 +29,7 @@ function pnpmPatterns(root: string): string[] {
   const patterns: string[] = [];
   let inPackages = false;
   for (const line of text.split(/\r?\n/)) {
-    if (/^\s*#/.test(line)) continue; // a comment, wherever it starts, doesn't end the list
+    if (/^\s*#/.test(line)) continue; // an unindented comment must not end the list
     if (/^\S/.test(line)) inPackages = /^packages\s*:\s*(#.*)?$/.test(line);
     const item = inPackages && /^\s+-\s*(['"]?)([^'"#]+?)\1\s*(#.*)?$/.exec(line);
     if (item) patterns.push(item[2]);
@@ -56,9 +56,8 @@ const segmentRegex = (segment: string): RegExp =>
   );
 
 /**
- * Folders matching a workspace glob. Supports `*`, `?` and `**` (any depth); not braces or classes.
- * ponytail: own matcher because fs.globSync still prints an "experimental" warning on Node 22;
- * switch to it once Node 24 is the oldest supported version.
+ * Folders matching a workspace glob: `*`, `?` and `**`, not braces or classes.
+ * ponytail: own matcher because fs.globSync warns "experimental" on Node 22; switch at a Node 24 minimum.
  */
 function expand(root: string, pattern: string): string[] {
   let dirs = [root];
@@ -81,10 +80,7 @@ function expand(root: string, pattern: string): string[] {
   return dirs;
 }
 
-/**
- * Real folders of the project's workspace members: every folder with a package.json that the
- * workspace patterns match and no `!pattern` excludes. The root itself is never a member.
- */
+/** Real paths of the folders with a package.json that the workspace patterns match, never the root itself. */
 export function findWorkspaceMembers(root: string): string[] {
   const patterns = workspacePatterns(root);
   const excluded = new Set(
@@ -103,7 +99,7 @@ export function findWorkspaceMembers(root: string): string[] {
   return [...new Set(members)].sort();
 }
 
-/** The workspace root that has `dir` as a member (the nearest one up the tree), or undefined. */
+/** The nearest workspace root above `dir` that has it as a member. */
 export function findWorkspaceRoot(dir: string): string | undefined {
   const own = realPath(dir);
   for (let parent = dirname(own); ; parent = dirname(parent)) {

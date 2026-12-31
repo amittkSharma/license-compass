@@ -26,7 +26,7 @@ export interface DriftOptions extends ProjectScanOptions {
 
 export interface DriftResult {
   drift?: Drift;
-  /** Set when the baseline file was written */
+  /** The baseline file, when it was written */
   saved?: string;
 }
 
@@ -38,7 +38,7 @@ interface GateBaseline {
 const isGateBaseline = (data: unknown): data is GateBaseline =>
   typeof data === 'object' && data !== null && Array.isArray((data as GateBaseline).components);
 
-/** The packages and licenses in a baseline file, from license-compass or license-compliance-gate. */
+/** Reads a baseline saved by license-compass or by license-compliance-gate. */
 function readBaseline(file: string): { snapshot: LicenseSnapshot; fromGate: boolean } {
   let data: unknown;
   try {
@@ -75,7 +75,6 @@ async function writeBaseline(file: string, snapshot: LicenseSnapshot): Promise<v
   await writeFile(file, `${JSON.stringify({ packages }, null, 2)}\n`);
 }
 
-/** The lines that describe a drift, for the log. */
 function describe(drift: Drift, why: (key: string) => string | undefined): string[] {
   const lines = [
     `Added: ${drift.added.length}`,
@@ -103,9 +102,8 @@ function describe(drift: Drift, why: (key: string) => string | undefined): strin
 }
 
 /**
- * Compares the project's dependencies with a saved baseline. Without a baseline, saves one. Rejects with a
- * `LicenseDriftError` when a license is new since the baseline (or, with `failOnChange`, on any change),
- * unless `updateBaseline` accepts the changes.
+ * Compares the project's dependencies with the saved baseline, saving one if there is none. Rejects with a
+ * `LicenseDriftError` on a new license (any change with `failOnChange`) unless `updateBaseline` is set.
  */
 export async function drift(given: DriftOptions, log: Log = console): Promise<DriftResult> {
   if (!given?.path) throw new Error('No path given: set `path` to the project folder');

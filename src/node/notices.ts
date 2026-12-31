@@ -12,7 +12,7 @@ import { readVirtualFile } from './zip';
 
 export const NOTICES_FILE = 'THIRD_PARTY_NOTICES.txt';
 
-/** Names an Apache-style NOTICE file goes by, looked for next to the license file. */
+/** Names an Apache-style NOTICE file goes by. */
 const NOTICE_NAMES = ['NOTICE', 'NOTICE.txt', 'NOTICE.md', 'notice', 'notice.txt', 'Notice.txt'];
 
 export interface NoticesOptions extends ProjectScanOptions {
@@ -21,7 +21,7 @@ export interface NoticesOptions extends ProjectScanOptions {
 }
 
 export interface NoticesResult {
-  /** The file written (absolute) */
+  /** Absolute path of the file written */
   file: string;
   packages: number;
   /** Report keys of the packages that have no license file to quote */
@@ -29,28 +29,33 @@ export interface NoticesResult {
 }
 
 /**
- * A text file of a package, from disk or from a Yarn zip archive. Never one that links outside the package
- * (see `linksOutside`): its content would be published in the notices. A folder by that name is skipped.
+ * A text file of a package, from disk or a Yarn zip archive. Never one that links outside the package
+ * (see `linksOutside`): its content would be published in the notices.
  */
 function readPackageText(file: string): string | undefined {
   if (linksOutside(file, dirname(file))) return undefined;
-  if (existsSync(file) && !statSync(file).isFile()) return undefined;
-  const data = existsSync(file) ? readFileSync(file) : readVirtualFile(file);
+  let data: Uint8Array | undefined;
+  if (existsSync(file)) {
+    if (!statSync(file).isFile()) return undefined;
+    data = readFileSync(file);
+  } else {
+    data = readVirtualFile(file);
+  }
   return data && Buffer.from(data).toString('utf8').replace(/\r\n?/g, '\n');
 }
 
 function noticeEntry(entry: PackageEntry): NoticeEntry {
   const licenseFile = entry['license file'];
   const hasFile = licenseFile && licenseFile !== NO_LICENSE_FILE;
-  // ponytail: NOTICE is looked for next to the license file only; a package with a NOTICE but no
-  // LICENSE file gets none. Read the package folder from the scan if one turns up.
+  // ponytail: NOTICE is looked for next to the license file only, so a package without a LICENSE file
+  // loses its NOTICE; look in the package folder from the scan if that case turns up.
   const noticeText = hasFile
     ? NOTICE_NAMES.map((name) => readPackageText(join(dirname(licenseFile), name))).find(Boolean)
     : undefined;
   const url = entry['download url'];
   return {
-    // ponytail: a scoped name shows as `@scope-name`, the report's form (kept from npm-license-tracker);
-    // the real name needs a new report field, which changes the JSON report: worth it in a major release
+    // ponytail: scoped names show as `@scope-name`, the report's form kept from npm-license-tracker;
+    // the real name needs a new field in the JSON report, so it waits for a major release
     name: entry['package name'],
     version: entry['package version'],
     licenses: entry.licenses,

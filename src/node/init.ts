@@ -7,25 +7,23 @@ import type { Log, ProjectScanOptions } from './options';
 import { scanOrFail } from './run';
 
 export interface InitResult {
-  /** The config file written (absolute) */
+  /** Absolute path of the config file written */
   file: string;
-  /** The licenses the config allows: every one in use, except those that are no license at all */
+  /** Every license in use, except those that name no license at all */
   onlyAllow: string[];
-  /** The packages whose license the scan could not read, allowed one by one as exceptions */
+  /** One for each package whose license the scan could not read */
   exceptions: LicenseException[];
 }
 
 /** Licenses that say nothing (`UNKNOWN`, `No information found`): allowing them would allow anything. */
 const UNREADABLE = new Set(POLICY_PRESETS.unknown.map((id) => id.toLowerCase()));
-/** An SPDX license id, or a `LicenseRef-`; free text such as `Custom: see LICENSE` is not one */
+/** An SPDX id or `LicenseRef-`, not free text such as `Custom: see LICENSE`. */
 const isLicenseId = (id: string): boolean =>
   /^[A-Za-z0-9][\w.+-]*$/.test(id) && !UNREADABLE.has(id.toLowerCase());
 
 /**
- * Writes a starter `license-compass.json` that passes today: `onlyAllow` lists every license in use, and
- * each package whose license can't be read is an exception, to check by hand. From then on, a dependency
- * with any other license fails the run. The scan options given are kept in the file, so later runs scan
- * the same packages. Refuses to replace a config.
+ * Writes a `license-compass.json` that passes today: `onlyAllow` lists every license in use and each
+ * package with an unreadable license becomes an exception to check by hand. Refuses to replace a config.
  */
 export async function initConfig(
   given: ProjectScanOptions,
@@ -58,7 +56,7 @@ export async function initConfig(
     ...(production && { production }),
     ...(excludePrivatePackages && { excludePrivatePackages }),
     ...(excludePackages?.length && { excludePackages }),
-    // relative to the config file, which is where the config reads it from
+    // config paths resolve against the config file's folder
     ...(clarificationsFile && {
       clarificationsFile: relative(given.path, resolve(clarificationsFile)).split(sep).join('/'),
     }),
@@ -70,7 +68,7 @@ export async function initConfig(
     throw new Error(`Cannot write ${file} (${err})`);
   }
   log.info(`Wrote ${file}: ${onlyAllow.length} licenses allowed (${onlyAllow.join(', ')})`);
-  // allowing what is in use is the point of init, but a strong copyleft license should be a decision
+  // a strong copyleft license should be a decision, not inherited
   const copyleft = new Set(
     expandPresets(['@strong-copyleft'], 'init').map((id) => id.toLowerCase()),
   );

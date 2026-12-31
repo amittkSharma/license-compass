@@ -41,7 +41,7 @@ export async function createRunFolder(parent: string, name: string): Promise<str
  * the report files a previous run left, so a report this run doesn't write can never pass for a current one.
  * Only this tool's own report files are removed; the folder may hold other files (it may even be the project).
  */
-export async function prepareFixedFolder(folder: string): Promise<string> {
+async function prepareFixedFolder(folder: string): Promise<string> {
   await mkdir(folder, { recursive: true });
   const extensions = ['json', ...FORMATS.map((f) => f.extension)];
   await Promise.all(extensions.map((ext) => rm(reportFile(folder, ext), { force: true })));
@@ -49,8 +49,8 @@ export async function prepareFixedFolder(folder: string): Promise<string> {
 }
 
 /**
- * The folder this run writes to: a new `<project>_<date and time>` folder under `outputDir` (default
- * `<project>/npm_licenses`), or with `ci` the output folder itself, the same on every run.
+ * A new `<project>_<date and time>` folder under `outputDir` (default `<project>/npm_licenses`), or with
+ * `ci` the output folder itself.
  */
 export async function prepareOutputFolder(
   report: LicenseReport,
@@ -75,10 +75,7 @@ async function writeReportFile(file: string, label: string, render: () => string
   }
 }
 
-/**
- * Writes the JSON report, then the optional ones, into `folder`. One report that fails doesn't stop the
- * others: all of them are tried, then the first error is thrown.
- */
+/** Writes the JSON report, then the others. One failure doesn't stop the rest; the first is thrown at the end. */
 export async function writeReports(
   folder: string,
   report: LicenseReport,
@@ -100,8 +97,8 @@ export async function writeReports(
 }
 
 /**
- * Which license file to copy for each package: output file name -> source file. The files are named
- * `<name>@<version>`, so the name is predictable and two versions of a package never overwrite each other.
+ * Output file name -> source file. Files are named `<name>@<version>`, so two versions of a package never
+ * overwrite each other.
  */
 export function planLicenseFiles(packages: Record<string, PackageEntry>): {
   files: Record<string, string>;
@@ -126,13 +123,11 @@ async function copyLicenseFile(source: string, target: string): Promise<void> {
 }
 
 /**
- * License files copied at the same time. A file taken out of a Plug'n'Play zip archive is written with
- * `writeFile`, which keeps its file open across several steps; starting thousands at once fails with EMFILE
- * ("too many open files") where the limit is low (macOS defaults to 256 per process).
+ * A file taken out of a zip archive is written with `writeFile`, which holds the file open across several
+ * steps; thousands at once fail with EMFILE where the limit is low (256 per process on macOS).
  */
 const COPY_CONCURRENCY = 16;
 
-/** Copies the planned license files into `<folder>/licenses`. */
 export async function copyLicenseFiles(
   folder: string,
   files: Record<string, string>,
