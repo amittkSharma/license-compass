@@ -14,25 +14,26 @@ import {
   summarize,
 } from '../core/report-model';
 
-const escapeHtml = (value: unknown): string =>
-  String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+const HTML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
 
-// defined once (`<symbol>`), used by every copy button
+const escapeHtml = (value: unknown): string =>
+  String(value ?? '').replace(/[&<>"']/g, (ch) => HTML_ENTITIES[ch] as string);
+
+// the icon is defined once in ICON_SPRITE and referenced by every copy button
 const COPY_ICON =
   '<svg class="ic" width="14" height="14" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>';
 const ICON_SPRITE =
   '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></symbol></svg>';
 
 /**
- * A license file is shown by its file name. When the files were copied, the name is a link that opens the
- * copy in `licenses/` in the side drawer (it is also a plain link, so it works without JavaScript). When they
- * were not copied there is nothing to link to, so the name is plain text marked "not copied". Either way the
- * button copies the complete original path.
+ * A copied license file links to its copy in `licenses/`: the script opens it in the drawer, and without
+ * JavaScript it is a plain link. The button always copies the original path.
  */
 const licenseFileCell = (entry: PackageEntry, copied: boolean): string => {
   const path = String(entry['license file'] ?? '');
@@ -44,8 +45,7 @@ const licenseFileCell = (entry: PackageEntry, copied: boolean): string => {
 };
 
 const cell = (field: keyof PackageEntry, entry: PackageEntry, copied: boolean): string => {
-  const value = entry[field];
-  const text = String(value ?? '');
+  const text = String(entry[field] ?? '');
   if (field === 'license file' && text && text !== 'none') return licenseFileCell(entry, copied);
   if (field === 'download url' && isLinkable(text)) {
     return `<a href="${escapeHtml(text)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`;
@@ -88,7 +88,7 @@ td.lf{white-space:nowrap}.lic{font-family:ui-monospace,Menlo,Consolas,monospace;
 footer{color:var(--muted);padding:8px 24px 24px;max-width:1500px;margin:0 auto;font-size:12px}
 `;
 
-// Sorts and filters the already-rendered rows; it never touches package data as markup.
+// Sorts and filters the rendered rows; it never inserts package data as markup.
 const SCRIPT = `
 (function(){
   var table=document.getElementById('pkgs'),body=table.tBodies[0],rows=[].slice.call(body.rows);
@@ -168,7 +168,7 @@ const packageManagerLine = (report: LicenseReport): string => {
     : '';
 };
 
-/** Renders a self-contained HTML page (no external requests) with the same fields as the JSON. */
+/** A self-contained HTML page (no external requests) with the same fields as the JSON. */
 export function renderHtmlReport(report: LicenseReport, meta: ReportMeta): string {
   const rows = reportRows(report, meta);
   const violations = meta.violations ?? [];

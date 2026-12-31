@@ -18,10 +18,8 @@ const ISSUE_COLUMNS = [
 ];
 
 /**
- * Builds an .xlsx workbook for a `ValidationReport`: a "Summary" sheet (format checked,
- * standard, valid/invalid, error/warning counts) and an "Issues" sheet — one row per
- * `ValidationIssue`, in the order the validator reported them. Returns the raw bytes;
- * write them to disk in Node or wrap them in a Blob in the browser.
+ * Writes a validation report to an .xlsx workbook with a Summary sheet and one Issues row per issue.
+ * Returns the file's bytes, to write to disk or wrap in a Blob.
  */
 export async function exportValidationReportToExcel(
   report: ValidationReport,

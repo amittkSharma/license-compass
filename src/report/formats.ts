@@ -5,23 +5,22 @@ import { renderHtmlReport } from './html';
 import { renderJUnitReport } from './junit';
 import { renderMarkdownReport } from './markdown';
 
-/** Names accepted by `formats` / `--format` (`all` selects every one of them) */
+/** A name accepted by `formats` and `--format`, besides `all`. */
 export type FormatName = 'csv' | 'html' | 'junit' | 'markdown';
 
-/** The older one-format-each options (`--isHtml`, ...), still accepted */
+/** The single-format switches, such as `--isHtml`. */
 export type FormatFlag = 'isExcel' | 'isHtml' | 'isJunit' | 'isMarkdown';
 
 export interface Format {
-  /** The older option that also switches this format on */
   option: FormatFlag;
-  /** Used in console messages and as the name accepted by `formats` / `--format` */
+  /** Shown in console messages, and the name `formats` and `--format` accept */
   label: FormatName;
-  /** File extension of `npm_licenses.<extension>` */
+  /** As in `npm_licenses.<extension>` */
   extension: string;
   render(report: LicenseReport, meta: ReportMeta): string;
 }
 
-/** The optional reports (JSON is always written). A new format is one renderer and one row here. */
+/** The optional reports; JSON is always written. */
 export const FORMATS: Format[] = [
   { option: 'isExcel', label: 'csv', extension: 'csv', render: renderCsvReport },
   { option: 'isHtml', label: 'html', extension: 'html', render: renderHtmlReport },
@@ -40,10 +39,7 @@ const formatNames = (value: unknown): string[] =>
     .map((name) => String(name).trim().toLowerCase())
     .filter(Boolean);
 
-/**
- * The optional reports to write: those switched on by an `isXxx` option or named in `formats`
- * (`all` = every entry of FORMATS, so a new format is included automatically).
- */
+/** The optional reports switched on by an `isXxx` option or named in `formats`. */
 export function selectFormats(choice: FormatChoice): Format[] {
   const requested = formatNames(choice.formats);
   const unknown = requested.filter(

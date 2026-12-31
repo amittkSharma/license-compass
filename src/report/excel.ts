@@ -19,11 +19,8 @@ const COLUMNS: { header: string; key: keyof NoticesExportRow; width: number }[] 
 ];
 
 /**
- * Builds an .xlsx workbook — one sheet, one row per component — with the basic
- * fields: package name, version, license, risk tier, author, and package URL. Works the
- * same regardless of which adapter (SPDX, CycloneDX, generate-license-file, Black Duck)
- * produced the document, since it operates on the normalized `NoticesDocument` model.
- * Returns the raw bytes; write them to disk in Node or wrap them in a Blob in the browser.
+ * Writes the components to a one-sheet .xlsx workbook: name, version, license, risk, author and package URL.
+ * Returns the file's bytes, to write to disk or wrap in a Blob.
  */
 export async function exportNoticesToExcel(
   document: NoticesDocument,

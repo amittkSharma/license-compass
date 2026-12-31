@@ -7,15 +7,19 @@ export interface Sheet {
   rows: (string | number | undefined)[][];
 }
 
-/** Characters XML 1.0 can't hold at all (control characters), and those that need escaping. */
+const XML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+};
+
+/** Drops the control characters XML 1.0 can't hold and escapes the rest. */
 const xmlText = (text: string): string =>
   text
     // biome-ignore lint/suspicious/noControlCharactersInRegex: removing them is the point
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/[&<>"]/g, (ch) => XML_ENTITIES[ch] as string);
 
 /** `A`, `B`, ... `Z`, `AA`, ... for a 0-based column index. */
 const columnName = (index: number): string =>
@@ -48,8 +52,8 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="1"><fill><patternFill patternType="none"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf fontId="0"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`;
 
 /**
- * An .xlsx workbook: one worksheet per sheet, with a bold header row. Only what the reports need (text and
- * numbers, column widths); everything is written inline, so the file is a handful of small XML files.
+ * A minimal .xlsx: one worksheet per sheet with a bold header row, text and numbers only, all strings inline
+ * so no shared-strings table is needed.
  */
 export function writeWorkbook(sheets: Sheet[]): Uint8Array {
   const xml = (body: string) =>

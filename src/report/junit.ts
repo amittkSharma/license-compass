@@ -9,44 +9,31 @@ import {
   reportTitle,
 } from '../core/report-model';
 
-// XML 1.0 forbids most control characters and lone surrogates; package metadata is untrusted.
-const isXmlChar = (cp: number): boolean =>
-  cp === 0x9 ||
-  cp === 0xa ||
-  cp === 0xd ||
-  (cp >= 0x20 && cp <= 0xd7ff) ||
-  (cp >= 0xe000 && cp <= 0xfffd) ||
-  (cp >= 0x10000 && cp <= 0x10ffff);
+// XML 1.0 forbids most control characters and lone surrogates, and package metadata is untrusted.
+const INVALID_XML = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 
-const stripInvalidXml = (value: string): string =>
-  Array.from(value)
-    .filter((ch) => isXmlChar(ch.codePointAt(0) as number))
-    .join('');
+const XML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&apos;',
+  '\r': '&#13;',
+  '\n': '&#10;',
+  '\t': '&#9;',
+};
 
 const escapeXml = (value: unknown): string =>
-  stripInvalidXml(String(value ?? ''))
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;')
-    .replace(/\r/g, '&#13;')
-    .replace(/\n/g, '&#10;')
-    .replace(/\t/g, '&#9;');
+  String(value ?? '')
+    .replace(INVALID_XML, '')
+    .replace(/[&<>"'\r\n\t]/g, (ch) => XML_ENTITIES[ch] as string);
 
-/** Text-node variant: keeps real line breaks, escapes only what XML requires. */
+/** For text nodes: keeps line breaks and quotes as they are. */
 const escapeText = (value: unknown): string =>
-  stripInvalidXml(String(value ?? ''))
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  String(value ?? '')
+    .replace(INVALID_XML, '')
+    .replace(/[&<>]/g, (ch) => XML_ENTITIES[ch] as string);
 
-/**
- * Renders JUnit XML (schema: junit-10.xsd, as consumed by Azure DevOps "Publish Test Results"):
- * one test case per package, named `<package name>@<version>` and grouped by license (`classname`).
- * Every field of the JSON entry is listed in the test case's `system-out`, in report order.
- * A package that breaks the failOn / onlyAllow policy is a failed test; otherwise all tests pass.
- */
 const properties = (report: LicenseReport): string => {
   const pm = report.license.packageManager;
   if (!pm) return '';
@@ -62,6 +49,11 @@ const properties = (report: LicenseReport): string => {
   return `    <properties>\n${lines.join('\n')}\n    </properties>\n`;
 };
 
+/**
+ * JUnit XML (junit-10.xsd, as Azure DevOps "Publish Test Results" reads it): one test case per package,
+ * grouped by license in `classname`, with every report field in `system-out`. A package that breaks the
+ * policy is a failed test.
+ */
 export function renderJUnitReport(report: LicenseReport, meta: ReportMeta): string {
   const rows = reportRows(report, meta);
   const failures = rows.filter((r) => r.violation).length;
