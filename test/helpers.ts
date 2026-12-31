@@ -513,8 +513,14 @@ export function recordingLog() {
   };
 }
 
-/** The CLI's command tree with the scan and drift actions replaced, for tests of the other commands. */
+/** The CLI's command tree with every scanning action replaced, for tests of the other commands. */
 export function testProgram(actions: Partial<Actions> = {}, version = '0.0.0-test') {
   const nothing = async () => {};
-  return buildProgram(version, { scan: nothing, drift: nothing, ...actions });
+  return buildProgram(version, {
+    scan: nothing,
+    drift: nothing,
+    notices: nothing,
+    init: nothing,
+    ...actions,
+  });
 }

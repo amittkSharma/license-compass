@@ -10,22 +10,12 @@ import {
 } from '../core/drift';
 import { formatChain, reportKey } from '../core/model';
 import { withConfig } from './config';
-import type { Log, RunOptions } from './options';
+import type { Log, ProjectScanOptions } from './options';
 import { scanOrFail } from './run';
 
 export const BASELINE_FILE = 'license-compass.baseline.json';
 
-export interface DriftOptions
-  extends Pick<
-    RunOptions,
-    | 'path'
-    | 'config'
-    | 'production'
-    | 'excludePrivatePackages'
-    | 'excludePackages'
-    | 'clarificationsFile'
-    | 'allowIncomplete'
-  > {
+export interface DriftOptions extends ProjectScanOptions {
   /** The baseline file (default: `license-compass.baseline.json` in the project) */
   baseline?: string;
   /** Accept the changes: save this scan as the new baseline, and don't fail */

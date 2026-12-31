@@ -1,6 +1,6 @@
 import { Command } from 'commander';
 import { POLICY_PRESETS } from '../core/policy';
-import { type RunOptions, toList } from '../node/options';
+import { type ProjectScanOptions, type RunOptions, toList } from '../node/options';
 import { registerDiffCommand } from './commands/diff';
 import { registerListCommand } from './commands/list';
 import { registerParseCommand } from './commands/parse';
@@ -60,32 +60,43 @@ With several projects, the most serious of their results (every project is scann
 export interface Actions {
   scan(folders: string[], options: CliOptions): Promise<unknown>;
   drift(folder: string | undefined, options: CliDriftOptions): Promise<unknown>;
+  notices(folder: string | undefined, options: CliNoticesOptions): Promise<unknown>;
+  init(folder: string | undefined, options: CliScanOptions): Promise<unknown>;
 }
 
-export interface CliDriftOptions
-  extends Pick<
-    CliOptions,
-    | 'path'
-    | 'config'
-    | 'production'
-    | 'excludePrivatePackages'
-    | 'excludePackages'
-    | 'clarificationsFile'
-    | 'allowIncomplete'
-  > {
+/** The options of a command that scans one project: drift, notices, init. */
+export type CliScanOptions = Pick<
+  CliOptions,
+  | 'path'
+  | 'config'
+  | 'production'
+  | 'excludePrivatePackages'
+  | 'excludePackages'
+  | 'clarificationsFile'
+  | 'allowIncomplete'
+>;
+
+export interface CliDriftOptions extends CliScanOptions {
   baseline?: string;
   updateBaseline?: boolean;
   failOnChange?: boolean;
 }
 
-/** The options that choose what is scanned, shared by every command that scans. */
-const withScanOptions = (command: Command): Command =>
+export interface CliNoticesOptions extends CliScanOptions {
+  out?: string;
+}
+
+const withConfigOptions = (command: Command): Command =>
   command
     .option(
       '--config <file>',
       'Read options from this file (default: license-compass.json or "licenseCompass" in package.json, if there is one)',
     )
-    .option('--no-config', 'Read no config file')
+    .option('--no-config', 'Read no config file');
+
+/** The options that choose what is scanned, shared by every command that scans. */
+const withScanOptions = (command: Command): Command =>
+  command
     .option('--production', 'Skip devDependencies and anything only they need')
     .option('--excludePrivatePackages', 'Leave out packages marked "private": true')
     .option(
@@ -141,7 +152,7 @@ export function buildProgram(version: string, actions: Actions): Command {
       '--onlyAllow <list>',
       'Exit 1 unless every package\'s license is covered, e.g. "MIT;ISC"',
     );
-  withScanOptions(program)
+  withScanOptions(withConfigOptions(program))
     .option('--isExcel', 'Same as --format csv')
     .option('--isHtml', 'Same as --format html')
     .option('--isJunit', 'Same as --format junit')
@@ -152,8 +163,7 @@ export function buildProgram(version: string, actions: Actions): Command {
     });
 
   withScanOptions(
-    program
-      .command('drift')
+    withConfigOptions(program.command('drift'))
       .description(
         'Compare the dependencies with a saved baseline: fail when a license is new since then',
       )
@@ -170,6 +180,38 @@ export function buildProgram(version: string, actions: Actions): Command {
     .action(async (folder: string | undefined, options: CliDriftOptions) => {
       await actions.drift(folder, options);
     });
+
+  withScanOptions(
+    withConfigOptions(program.command('notices'))
+      .description(
+        'Write the third-party notices to ship with your software: every dependency with its license text and NOTICE file',
+      )
+      .argument('[folder]', 'The project (default: --path, or the current folder)')
+      .option('--path <folder>', 'The project, if no folder is given')
+      .option(
+        '--out <file>',
+        'The file to write (default: THIRD_PARTY_NOTICES.txt in the project); a .md file is written as Markdown',
+      ),
+  )
+    .addHelpText(
+      'after',
+      '\nUsually run with --production: only the packages your software needs at run time ship with it.',
+    )
+    .action(async (folder: string | undefined, options: CliNoticesOptions) => {
+      await actions.notices(folder, options);
+    });
+
+  withScanOptions(
+    program
+      .command('init')
+      .description(
+        'Write a license-compass.json that allows every license in use today, so that a new one fails the run',
+      )
+      .argument('[folder]', 'The project (default: --path, or the current folder)')
+      .option('--path <folder>', 'The project, if no folder is given'),
+  ).action(async (folder: string | undefined, options: CliScanOptions) => {
+    await actions.init(folder, options);
+  });
 
   // SBOM and notices files (SPDX, CycloneDX, Black Duck, generate-license-file)
   registerValidateCommand(program);
@@ -197,6 +239,22 @@ export function projectsOf(folders: string[], cli: CliOptions): string[] {
     );
   }
   return paths;
+}
+
+/** The project and scan options of a command that scans one project: drift, notices, init. */
+export function toProjectScanOptions(
+  folder: string | undefined,
+  cli: CliScanOptions,
+): ProjectScanOptions {
+  return {
+    path: folder ?? cli.path ?? '.',
+    config: cli.config ?? true,
+    production: cli.production,
+    excludePrivatePackages: cli.excludePrivatePackages,
+    excludePackages: cli.excludePackages === undefined ? undefined : toList(cli.excludePackages),
+    clarificationsFile: cli.clarificationsFile,
+    allowIncomplete: cli.allowIncomplete,
+  };
 }
 
 /**

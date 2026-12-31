@@ -111,8 +111,8 @@ export function expandPresets(list: string[], option: string): string[] {
   });
 }
 
-/** A license expression: a license id, or two expressions joined by AND / OR. */
-type Expr = { id: string } | { op: 'and' | 'or'; left: Expr; right: Expr };
+/** A license expression: a license id (compared lower-cased, `raw` as written), or two joined by AND / OR. */
+type Expr = { id: string; raw: string } | { op: 'and' | 'or'; left: Expr; right: Expr };
 
 /**
  * Lower-cased id, comparable between expression and policy list: the guessed-license `*` marker
@@ -175,7 +175,7 @@ function parseExpression(text: string): Expr | undefined {
       if (tokens[i + 1] === undefined) return undefined;
       i += 2; // an exception narrows the obligations of the license; the license itself still applies
     }
-    return { id: normalizeId(token) };
+    return { id: normalizeId(token), raw: token.replace(/\*$/, '') };
   };
 
   const expr = parseOr();
@@ -184,10 +184,16 @@ function parseExpression(text: string): Expr | undefined {
 
 /** What is not an expression (`Custom: ...`, `UNKNOWN`...) is treated as one opaque license id. */
 const toExpr = (licenses: string): Expr =>
-  parseExpression(licenses) ?? { id: normalizeId(licenses) };
+  parseExpression(licenses) ?? {
+    id: normalizeId(licenses),
+    raw: licenses.trim().replace(/\*$/, ''),
+  };
 
-const leaves = (expr: Expr): string[] =>
-  'id' in expr ? [expr.id] : [...leaves(expr.left), ...leaves(expr.right)];
+const leaves = (expr: Expr, as: 'id' | 'raw' = 'id'): string[] =>
+  'id' in expr ? [expr[as]] : [...leaves(expr.left, as), ...leaves(expr.right, as)];
+
+/** The license ids in a package's licenses, as written: `(MIT OR Apache-2.0*)` -> `MIT`, `Apache-2.0`. */
+export const licenseIds = (licenses: string): string[] => leaves(toExpr(licenses), 'raw');
 
 /** Whether the expression can be satisfied using only the allowed licenses: OR needs one side, AND both. */
 const satisfied = (expr: Expr, allowed: Set<string>): boolean =>

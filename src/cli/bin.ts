@@ -2,10 +2,11 @@ import { CommanderError } from 'commander';
 import packageJson from '../../package.json' with { type: 'json' };
 import { printableLines } from '../core/safe-text';
 import { drift } from '../node/drift';
-import { toList } from '../node/options';
+import { initConfig } from '../node/init';
+import { writeNotices } from '../node/notices';
 import { runProjects } from '../node/projects';
 import { exitCodeFor } from './exit-codes';
-import { buildProgram, projectsOf, toRunOptions } from './program';
+import { buildProgram, projectsOf, toProjectScanOptions, toRunOptions } from './program';
 
 process.title = 'license-compass';
 
@@ -17,18 +18,14 @@ const program = buildProgram(packageJson.version, {
   scan: (folders, options) => runProjects(projectsOf(folders, options), toRunOptions(options)),
   drift: (folder, options) =>
     drift({
-      path: folder ?? options.path ?? '.',
-      config: options.config ?? true,
-      production: options.production,
-      excludePrivatePackages: options.excludePrivatePackages,
-      excludePackages:
-        options.excludePackages === undefined ? undefined : toList(options.excludePackages),
-      clarificationsFile: options.clarificationsFile,
-      allowIncomplete: options.allowIncomplete,
+      ...toProjectScanOptions(folder, options),
       baseline: options.baseline,
       updateBaseline: options.updateBaseline,
       failOnChange: options.failOnChange,
     }),
+  notices: (folder, options) =>
+    writeNotices({ ...toProjectScanOptions(folder, options), out: options.out }),
+  init: (folder, options) => initConfig(toProjectScanOptions(folder, options)),
 });
 
 program.parseAsync(process.argv).catch((err: unknown) => {

@@ -40,6 +40,18 @@ export interface RunOptions extends Partial<Record<FormatFlag, boolean>> {
   exceptions?: LicenseException[];
 }
 
+/** The options of a command that scans a project without writing the reports: drift, notices, init. */
+export type ProjectScanOptions = Pick<
+  RunOptions,
+  | 'path'
+  | 'config'
+  | 'production'
+  | 'excludePrivatePackages'
+  | 'excludePackages'
+  | 'clarificationsFile'
+  | 'allowIncomplete'
+>;
+
 /** What `run()` resolves with. */
 export interface RunResult {
   /** The folder holding this run's reports (absolute). With `ci`, the output folder itself. */
