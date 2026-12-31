@@ -117,7 +117,10 @@ test("license-compliance-gate's baseline is read, with a notice to save it again
   });
   const { error, info, warn } = await driftOf(root, { baseline });
   assert.ok(error instanceof LicenseDriftError, 'Apache-2.0 and "MIT OR ISC" are new');
-  assert.match(warn, /is license-compliance-gate's baseline; run with --update-baseline once/);
+  assert.match(
+    warn,
+    /is license-compliance-gate's baseline; once nothing new is reported, run "license-compass drift --update-baseline" without --baseline to save license-compass.baseline.json/,
+  );
   assert.match(info, /^Baseline: .* \(2 packages\)$/m);
   assert.match(info, /^New licenses: Apache-2\.0, MIT OR ISC$/m);
 });

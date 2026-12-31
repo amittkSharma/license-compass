@@ -126,7 +126,7 @@ export async function drift(given: DriftOptions, log: Log = console): Promise<Dr
   const { snapshot, fromGate } = readBaseline(file);
   if (fromGate) {
     log.warn(
-      `Notice: ${file} is license-compliance-gate's baseline; run with --update-baseline once to save it in license-compass's form`,
+      `Notice: ${file} is license-compliance-gate's baseline; once nothing new is reported, run "license-compass drift --update-baseline" without --baseline to save ${BASELINE_FILE}`,
     );
   }
   const result = compareSnapshots(snapshot, current);

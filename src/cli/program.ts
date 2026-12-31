@@ -40,7 +40,7 @@ Examples:
   license-compass --path . --format all
   license-compass apps/web apps/api --failOn "@strong-copyleft"
   license-compass --path . --production --format html,markdown
-  license-compass --path . --failOn "GPL-3.0;AGPL-3.0"
+  license-compass --path . --failOn "GPL-3.0-only;AGPL-3.0-only"
   license-compass --path . --ci --production --format junit --onlyAllow "@permissive"
 
 License presets, usable in --failOn and --onlyAllow next to your own ids ("@permissive;Python-2.0"):
@@ -148,7 +148,7 @@ export function buildProgram(version: string, actions: Actions): Command {
     .option('--noLicenseFiles', 'Do not copy the license files into licenses/ next to the reports')
     .option(
       '--failOn <list>',
-      'Exit 1 if a package has one of these licenses, e.g. "GPL-3.0;AGPL-3.0"',
+      'Exit 1 if a package has one of these licenses, e.g. "@strong-copyleft" or "GPL-3.0-only"',
     )
     .option(
       '--onlyAllow <list>',
