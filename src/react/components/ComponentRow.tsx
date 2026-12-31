@@ -11,17 +11,14 @@ export interface ComponentRowProps {
   component: Component;
   licenseRiskMap?: Record<string, RiskTier>;
   viewMode?: ComponentRowViewMode;
-  /** The source document's adapter, used to show a license-reliability disclaimer in the
-   * detail view (see `ADAPTER_LICENSE_DISCLAIMERS`). Omit to show no disclaimer. */
+  /** Shows the source format's license disclaimer in the detail view. */
   source?: NoticesSource;
 }
 
 const NO_INFO = 'No information';
 
-/**
- * A link from the notices file, which anyone may have written: only http(s) is a link. React 18 still runs a
- * `javascript:` href on click, so any other URL is shown as text.
- */
+// The URL comes from the notices file, which anyone may have written, and React 18 still runs a
+// `javascript:` href on click: only http(s) becomes a link.
 function ExternalLink({ url }: { url: string }) {
   if (!/^https?:\/\//i.test(url.trim())) return <>{url}</>;
   return (
@@ -154,14 +151,12 @@ export function ComponentRow({
                       <ExternalLink url={license.url} />
                     </p>
                   )}
-                  {/* url and text are reported as one combined "No information" when both are
-                      missing, rather than two separate identical lines (e.g. every SPDX-derived
-                      license, since that format never carries either field). */}
+                  {/* one "No information" for a missing url and text, as SPDX never has either */}
                   {license.text ? (
                     <pre className="fnv-row__license-text">{license.text}</pre>
-                  ) : !license.url ? (
-                    <p className="fnv-row__license-text">{NO_INFO}</p>
-                  ) : null}
+                  ) : (
+                    !license.url && <p className="fnv-row__license-text">{NO_INFO}</p>
+                  )}
                 </div>
               ))
             )}

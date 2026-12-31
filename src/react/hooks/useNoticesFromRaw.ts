@@ -16,62 +16,48 @@ export interface NoticesFromRawState {
   document: NoticesDocument | null;
 }
 
-/**
- * Runs the format-shape check → schema validation → parse pipeline against a raw notices
- * string, re-running whenever `format`/`raw` change. Backs `<NoticesViewer>`'s `adapter` prop
- * mode, so the pipeline itself lives in exactly one place (`core/pipeline.ts`) regardless of
- * which component triggers it.
- */
+const BUSY: NoticesFromRawState = {
+  phase: 'busy',
+  errorMessage: null,
+  report: null,
+  document: null,
+};
+
+/** Checks the format, validates and parses raw notices text for `<NoticesViewer adapter>`. */
 export function useNoticesFromRaw(format: NoticesFileFormat, raw: string): NoticesFromRawState {
-  const [state, setState] = useState<NoticesFromRawState>({
-    phase: 'busy',
-    errorMessage: null,
-    report: null,
-    document: null,
-  });
+  const [state, setState] = useState(BUSY);
 
   useEffect(() => {
     let cancelled = false;
-    setState({ phase: 'busy', errorMessage: null, report: null, document: null });
+    const settle = (next: Partial<NoticesFromRawState>) => {
+      if (!cancelled) setState({ ...BUSY, ...next });
+    };
+    setState(BUSY);
 
     (async () => {
       try {
         const formatError = checkFormatMatch(format, raw);
         if (formatError) {
-          if (!cancelled) {
-            setState({
-              phase: 'format-error',
-              errorMessage: formatError,
-              report: null,
-              document: null,
-            });
-          }
+          settle({ phase: 'format-error', errorMessage: formatError });
           return;
         }
 
-        // by name, so the bundler keeps it a separate import: validation carries ~230 KB of JSON Schemas
-        // that a page which never validates shouldn't load (see tsup.config.ts)
+        // imported by package name so the bundler keeps it a separate chunk: validation carries
+        // ~230 KB of JSON Schemas that a page which never validates shouldn't load (see tsup.config.ts)
         const { validateByFormat } = await import('license-compass/validation');
         const report = validateByFormat(format, raw);
         if (cancelled) return;
 
         if (!report.valid) {
-          setState({ phase: 'schema-invalid', errorMessage: null, report, document: null });
+          settle({ phase: 'schema-invalid', report });
           return;
         }
-
-        const document = parseByFormat(format, raw);
-        if (cancelled) return;
-        setState({ phase: 'valid', errorMessage: null, report, document });
+        settle({ phase: 'valid', report, document: parseByFormat(format, raw) });
       } catch (error) {
-        if (!cancelled) {
-          setState({
-            phase: 'error',
-            errorMessage: error instanceof Error ? error.message : String(error),
-            report: null,
-            document: null,
-          });
-        }
+        settle({
+          phase: 'error',
+          errorMessage: error instanceof Error ? error.message : String(error),
+        });
       }
     })();
 

@@ -6,7 +6,7 @@ export interface DiffViewProps {
   after: NoticesDocument;
 }
 
-/** Compares two notices documents — e.g. across releases — for compliance review. */
+/** Lists the components added, removed and changed between two notices documents. */
 export function DiffView({ before, after }: DiffViewProps) {
   const diff = useNoticesDiff(before, after);
 

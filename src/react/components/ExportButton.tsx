@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NoticesDocument, RiskTier } from '../../core/notices/types';
 
-export type ExportFormat = 'excel' | 'json';
+type ExportFormat = 'excel' | 'json';
 
 export interface ExportButtonProps {
   document: NoticesDocument;
@@ -26,7 +26,7 @@ const FORMAT_META: Record<
   },
 };
 
-function downloadBytes(bytes: Uint8Array, filename: string, mimeType: string) {
+export function downloadBytes(bytes: Uint8Array, filename: string, mimeType: string) {
   const blob = new Blob([bytes as BlobPart], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = window.document.createElement('a');
@@ -36,15 +36,18 @@ function downloadBytes(bytes: Uint8Array, filename: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
+const LABELS = {
+  idle: 'Export to Excel',
+  exporting: 'Exporting…',
+  error: 'Export failed — retry',
+};
+
 /**
- * Exports the document's basic per-component fields (name, version, license, risk,
- * author, purl) to a downloaded file. A split button: clicking the main button exports
- * to Excel (unchanged from before JSON existed); the caret opens a menu to choose Excel
- * or JSON instead. Both formats dynamically import `foss-notices-viewer/export` on click,
- * so exceljs is never pulled into the main bundle for consumers who don't export.
+ * Downloads the components as Excel, or as JSON from the caret menu. The report writers are imported
+ * on click, so they stay out of the main bundle.
  */
 export function ExportButton({ document: doc, licenseRiskMap, filename }: ExportButtonProps) {
-  const [status, setStatus] = useState<'idle' | 'exporting' | 'error'>('idle');
+  const [status, setStatus] = useState<keyof typeof LABELS>('idle');
   const [menuOpen, setMenuOpen] = useState(false);
   const groupRef = useRef<HTMLDivElement>(null);
 
@@ -75,13 +78,6 @@ export function ExportButton({ document: doc, licenseRiskMap, filename }: Export
     }
   }
 
-  const label =
-    status === 'exporting'
-      ? 'Exporting…'
-      : status === 'error'
-        ? 'Export failed — retry'
-        : 'Export to Excel';
-
   return (
     <div className="fnv-export-button-group" ref={groupRef}>
       <button
@@ -90,7 +86,7 @@ export function ExportButton({ document: doc, licenseRiskMap, filename }: Export
         onClick={() => handleExport('excel')}
         disabled={status === 'exporting'}
       >
-        {label}
+        {LABELS[status]}
       </button>
       <button
         type="button"

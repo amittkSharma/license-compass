@@ -13,19 +13,14 @@ const SOURCE_LABELS: Record<NoticesSource, string> = {
 
 export interface ProjectHeaderProps {
   project?: ProjectMeta;
-  /** The document's source format, shown as document-level metadata (e.g. "SPDX"). */
   source?: NoticesSource;
-  /** The document's generation timestamp (ISO 8601), shown as document-level metadata. */
+  /** ISO 8601; only the date is shown. */
   generatedAt?: string;
 }
 
 /**
- * Renders the analyzed project's own identity above the component list, so it's
- * immediately clear which codebase this notices document describes. Not every
- * source format carries this (SPDX and CycloneDX do; generate-license-file and
- * Black Duck notices don't record a project identifier). `source`/`generatedAt`
- * are shown independently of the project block since they're available for every
- * document, even ones without a project identifier.
+ * The project a notices document describes, with its source format and date. Only SPDX and CycloneDX
+ * name the project; the other formats show the source and date alone.
  */
 export function ProjectHeader({ project, source, generatedAt }: ProjectHeaderProps) {
   const hasProject = Boolean(project && (project.name || project.version));

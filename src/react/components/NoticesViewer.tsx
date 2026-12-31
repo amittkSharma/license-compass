@@ -16,15 +16,11 @@ interface NoticesViewerCommonProps {
   licenseRiskMap?: Record<string, RiskTier>;
   virtualized?: boolean;
   /**
-   * The detail/summary view toggle. `"detail"` (default) is the original expandable-row
-   * behavior; `"summary"` collapses every row to just its header (name, version, dependency
-   * type, license/risk) with no click-to-expand. Uncontrolled on its own — the built-in "View"
-   * select manages its own state, starting from this value. Pass `onViewModeChange` alongside
-   * it to fully control the toggle from outside, so an external control stays in sync with the
-   * built-in "View" select in both directions.
+   * `detail` (default) rows expand on click; `summary` rows show only their header. On its own this is
+   * the initial value of the "View" select; with `onViewModeChange` it controls the select.
    */
   viewMode?: ComponentRowViewMode;
-  /** Called whenever the built-in "View" select changes. Pair with `viewMode` to control it. */
+  /** Called when the "View" select changes. */
   onViewModeChange?: (viewMode: ComponentRowViewMode) => void;
 }
 
@@ -35,43 +31,20 @@ export type NoticesViewerProps =
     })
   | (NoticesViewerCommonProps & {
       /**
-       * Raw notices content — a JSON string for SPDX/CycloneDX, a plain-text string for
-       * generate-license-file/Black Duck — instead of an already-parsed `NoticesDocument`.
-       * When set, `<NoticesViewer>` parses and schema-validates `document` itself, so
-       * consumers never need to import a `parse*`/`validate*` function directly. Renders the
-       * validation report instead of the list if validation fails.
+       * Makes `document` the file's raw text, which the viewer validates and parses itself. If it is
+       * invalid, the validation report is shown instead of the list.
        */
       adapter: NoticesFileFormat;
       document: string;
     });
 
-/**
- * Dispatches on whether `adapter` is set: with it, `document` is raw content that gets
- * parsed+validated internally (`RawNoticesViewer`); without it, `document` is already a
- * `NoticesDocument` and gets rendered directly (`ParsedNoticesViewer`).
- */
+/** Searchable, filterable list of a notices document's components, with export. */
 export function NoticesViewer(props: NoticesViewerProps) {
   if (props.adapter) {
-    return (
-      <RawNoticesViewer
-        adapter={props.adapter}
-        raw={props.document}
-        licenseRiskMap={props.licenseRiskMap}
-        virtualized={props.virtualized}
-        viewMode={props.viewMode}
-        onViewModeChange={props.onViewModeChange}
-      />
-    );
+    const { document, ...rest } = props;
+    return <RawNoticesViewer {...rest} raw={document} />;
   }
-  return (
-    <ParsedNoticesViewer
-      document={props.document}
-      licenseRiskMap={props.licenseRiskMap}
-      virtualized={props.virtualized}
-      viewMode={props.viewMode}
-      onViewModeChange={props.onViewModeChange}
-    />
-  );
+  return <ParsedNoticesViewer {...props} />;
 }
 
 interface RawNoticesViewerProps extends NoticesViewerCommonProps {
@@ -154,17 +127,12 @@ function ParsedNoticesViewer({
     page,
     setPage,
     pageCount,
-  } = useNotices(document, {
-    licenseRiskMap,
-  });
-  // Controlled when `onViewModeChange` is passed (the "View" select then always reflects
-  // `viewMode`, and the caller owns updates); otherwise `viewMode` only seeds the initial
-  // internal state, and the select manages itself from there.
-  const isControlled = onViewModeChange !== undefined;
+  } = useNotices(document, { licenseRiskMap });
+  // with onViewModeChange the caller owns the view mode; without it the prop is only the initial value
   const [internalViewMode, setInternalViewMode] = useState<ComponentRowViewMode>(
     viewModeProp ?? 'detail',
   );
-  const viewMode = isControlled ? (viewModeProp ?? 'detail') : internalViewMode;
+  const viewMode = onViewModeChange ? (viewModeProp ?? 'detail') : internalViewMode;
 
   function handleViewModeChange(next: ComponentRowViewMode) {
     setInternalViewMode(next);
@@ -173,10 +141,7 @@ function ParsedNoticesViewer({
 
   const riskCounts =
     groupBy === 'risk'
-      ? groups.reduce<Record<string, number>>((acc, group) => {
-          acc[group.key] = group.components.length;
-          return acc;
-        }, {})
+      ? Object.fromEntries(groups.map((group) => [group.key, group.components.length]))
       : {};
 
   return (

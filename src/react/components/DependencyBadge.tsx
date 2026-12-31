@@ -2,7 +2,7 @@ import type { DependencyType } from '../../core/notices/types';
 
 export interface DependencyBadgeProps {
   dependencyType: DependencyType | undefined;
-  /** "badge" (default) is the colored pill; "plain" is left-aligned text with no color/shape. */
+  /** `badge` (default) is the coloured pill; `plain` is unstyled text. */
   variant?: 'badge' | 'plain';
 }
 

@@ -21,12 +21,7 @@ function readFileAsText(file: File): Promise<string> {
   });
 }
 
-/**
- * A pick-a-format, upload-a-file front end for `<NoticesViewer>`'s `adapter` prop mode: this
- * component only owns the file picker UI — it reads the uploaded file and hands the raw text
- * straight to `<NoticesViewer adapter document>`, which does the format-shape check, schema
- * validation, and parsing itself (see `../../core/pipeline` and `../hooks/useNoticesFromRaw`).
- */
+/** A format picker and file input that hand the file's text to `<NoticesViewer adapter>`. */
 export function NoticesFileUpload({
   licenseRiskMap,
   virtualized,
@@ -41,16 +36,10 @@ export function NoticesFileUpload({
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    if (!file) {
-      setFileName(null);
-      setText(null);
-      setReadError(null);
-      return;
-    }
-
-    setFileName(file.name);
+    setFileName(file?.name ?? null);
     setText(null);
     setReadError(null);
+    if (!file) return;
 
     try {
       setText(await readFileAsText(file));

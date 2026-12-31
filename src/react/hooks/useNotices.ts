@@ -1,26 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  DEFAULT_PAGE_SIZE,
-  type GroupBy,
-  queryNotices,
-  type SortBy,
-} from '../../core/notices/query';
+import { type GroupBy, queryNotices, type SortBy } from '../../core/notices/query';
 import type { NoticesDocument, RiskTier } from '../../core/notices/types';
 
 export type { GroupBy, NoticesGroup, SortBy } from '../../core/notices/query';
-
-export const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export interface UseNoticesOptions {
   licenseRiskMap?: Record<string, RiskTier>;
 }
 
 /**
- * Drives search, grouping, and risk-tier filtering over a NoticesDocument. Kept separate
- * from `<NoticesViewer>` so teams with their own design system can build a custom UI on top
- * of the same state logic. The actual filter/sort/group/paginate work is `core/query.ts`'s
- * `queryNotices` — a pure function also used directly by the CLI's `list`/`report` commands —
- * this hook only owns the React state and re-runs it in a `useMemo`.
+ * The search, grouping, filter, sort and paging state behind `<NoticesViewer>`, for building your own UI.
  */
 export function useNotices(document: NoticesDocument, options: UseNoticesOptions = {}) {
   const [search, setSearch] = useState('');
@@ -42,9 +31,7 @@ export function useNotices(document: NoticesDocument, options: UseNoticesOptions
     [document, search, groupBy, riskFilter, sortBy, page, options.licenseRiskMap],
   );
 
-  // Any change to what's shown or how it's ordered should land back on page 1 —
-  // otherwise the user can land on a now-empty or out-of-range page. The deps are
-  // intentional reset triggers; the effect body doesn't need to read their values.
+  // Back to page 1 whenever the rows change, or the current page could be out of range.
   // biome-ignore lint/correctness/useExhaustiveDependencies: deps are reset triggers, not reads.
   useEffect(() => {
     setPage(1);

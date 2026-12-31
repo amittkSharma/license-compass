@@ -6,10 +6,8 @@ export interface ValidationReportViewProps {
 }
 
 /**
- * Renders a `ValidationReport` (from `license-compass/validation`) as a summary plus a
- * list of every issue found, each with its line/column, message, and suggested fix. Takes the
- * report as plain data — import the `validate*` functions from `license-compass/validation`
- * yourself, so consumers who don't validate never pull ajv into their bundle via this component.
+ * Shows a `ValidationReport` with each issue's location, message and suggested fix. It takes the report
+ * as data, so a page that never validates doesn't bundle the validator.
  */
 export function ValidationReportView({ report }: ValidationReportViewProps) {
   const errorCount = report.issues.filter((issue) => issue.severity === 'error').length;

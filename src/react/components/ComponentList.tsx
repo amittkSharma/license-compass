@@ -1,23 +1,27 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { Component, NoticesSource, RiskTier } from '../../core/notices/types';
 import { ComponentRow, type ComponentRowViewMode } from './ComponentRow';
 
 export interface ComponentListProps {
   components: Component[];
   licenseRiskMap?: Record<string, RiskTier>;
-  /** Windowed rendering for large SBOMs. Default on; disable for small lists or snapshot tests. */
+  /** Renders only the rows in view. Defaults to true. */
   virtualized?: boolean;
-  /** Assumed collapsed row height in px. Expanding a row grows it visually, but scroll math
-   * isn't re-measured — acceptable since expanding is the exception, not the default view.
-   * Default accounts for the two-line collapsed header (name/version, then dependency badge). */
+  /**
+   * The collapsed row height in px. An expanded row is taller but is not re-measured, so scrolling past
+   * one is slightly off.
+   */
   rowHeight?: number;
   viewportHeight?: number;
   viewMode?: ComponentRowViewMode;
-  /** Forwarded to each `<ComponentRow>` to show its license-reliability disclaimer. */
+  /** Shows the source format's license disclaimer in each row's detail. */
   source?: NoticesSource;
 }
 
 const OVERSCAN = 6;
+
+// every scroll event re-renders the list; rows whose props are unchanged skip it
+const Row = memo(ComponentRow);
 
 export function ComponentList({
   components,
@@ -30,26 +34,23 @@ export function ComponentList({
 }: ComponentListProps) {
   const [scrollTop, setScrollTop] = useState(0);
 
+  const renderRow = (component: Component) => (
+    <Row
+      key={`${component.name}@${component.version ?? ''}`}
+      component={component}
+      licenseRiskMap={licenseRiskMap}
+      viewMode={viewMode}
+      source={source}
+    />
+  );
+
   if (!virtualized || components.length === 0) {
-    return (
-      <ul className="fnv-list">
-        {components.map((component) => (
-          <ComponentRow
-            key={`${component.name}@${component.version ?? ''}`}
-            component={component}
-            licenseRiskMap={licenseRiskMap}
-            viewMode={viewMode}
-            source={source}
-          />
-        ))}
-      </ul>
-    );
+    return <ul className="fnv-list">{components.map(renderRow)}</ul>;
   }
 
   const startIndex = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN);
   const visibleCount = Math.ceil(viewportHeight / rowHeight) + OVERSCAN * 2;
   const endIndex = Math.min(components.length, startIndex + visibleCount);
-  const visible = components.slice(startIndex, endIndex);
 
   return (
     <div
@@ -62,15 +63,7 @@ export function ComponentList({
           className="fnv-list"
           style={{ position: 'absolute', top: startIndex * rowHeight, left: 0, right: 0 }}
         >
-          {visible.map((component) => (
-            <ComponentRow
-              key={`${component.name}@${component.version ?? ''}`}
-              component={component}
-              licenseRiskMap={licenseRiskMap}
-              viewMode={viewMode}
-              source={source}
-            />
-          ))}
+          {components.slice(startIndex, endIndex).map(renderRow)}
         </ul>
       </div>
     </div>

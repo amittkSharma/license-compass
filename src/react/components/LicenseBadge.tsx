@@ -4,11 +4,11 @@ import { RiskIcon } from './RiskIcon';
 
 export interface LicenseBadgeProps {
   risk: RiskTier;
-  /** The license id/name to display. Defaults to the risk-tier label for backward compatibility. */
+  /** The license to show. Without it the badge shows the risk-tier label. */
   label?: string;
-  /** Append the risk-tier label after `label` (e.g. "MIT · Permissive"). Default true when `label` is set. */
+  /** Adds the risk-tier label after `label`, as in "MIT · Permissive". Defaults to true. */
   showRiskLabel?: boolean;
-  /** "badge" (default) is the colored pill; "plain" is left-aligned text with no color/shape. */
+  /** `badge` (default) is the coloured pill; `plain` is unstyled text with a risk icon. */
   variant?: 'badge' | 'plain';
 }
 
@@ -19,7 +19,8 @@ export function LicenseBadge({
   variant = 'badge',
 }: LicenseBadgeProps) {
   const riskLabel = RISK_LABELS[risk];
-  const display = label ? (showRiskLabel ? `${label} · ${riskLabel}` : label) : riskLabel;
+  let display = riskLabel;
+  if (label) display = showRiskLabel ? `${label} · ${riskLabel}` : label;
 
   if (variant === 'plain') {
     return (

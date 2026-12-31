@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode, SVGProps } from 'react';
 import type { RiskTier } from '../../core/notices/types';
 
-export interface RiskIconProps {
+interface RiskIconProps {
   risk: RiskTier;
 }
 
@@ -25,7 +25,7 @@ function IconShell({ children }: { children: ReactNode }) {
   );
 }
 
-// Check inside a circle — low-risk, nothing further to review.
+// a tick: nothing to review
 function PermissiveIcon() {
   return (
     <IconShell>
@@ -35,7 +35,7 @@ function PermissiveIcon() {
   );
 }
 
-// Circle with a raised dot — a minor obligation worth a second look.
+// an exclamation mark: worth a second look
 function WeakCopyleftIcon() {
   return (
     <IconShell>
@@ -46,7 +46,7 @@ function WeakCopyleftIcon() {
   );
 }
 
-// Warning triangle — a real compliance obligation.
+// a warning triangle: a real obligation
 function CopyleftIcon() {
   return (
     <IconShell>
@@ -57,7 +57,7 @@ function CopyleftIcon() {
   );
 }
 
-// Padlock — usage is restricted.
+// a padlock: use is restricted
 function ProprietaryIcon() {
   return (
     <IconShell>
@@ -67,7 +67,7 @@ function ProprietaryIcon() {
   );
 }
 
-// Circle with a question mark — nothing could be classified.
+// a question mark: not classified
 function UnknownIcon() {
   return (
     <IconShell>

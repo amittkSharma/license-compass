@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ValidationReport } from '../../validation/types';
+import { downloadBytes } from './ExportButton';
 
 export interface ExportValidationButtonProps {
   report: ValidationReport;
@@ -7,28 +8,28 @@ export interface ExportValidationButtonProps {
   filename?: string;
 }
 
+const LABELS = {
+  idle: 'Export validation report',
+  exporting: 'Exporting…',
+  error: 'Export failed — retry',
+};
+
 /**
- * Exports a `ValidationReport` (Summary + Issues sheets) to a downloaded .xlsx file.
- * Dynamically imports `foss-notices-viewer/export` on click, so exceljs is never
- * pulled into the main bundle for consumers who don't export.
+ * Downloads a validation report as an .xlsx file. The report writer is imported on click, so it stays
+ * out of the main bundle.
  */
 export function ExportValidationButton({ report, filename }: ExportValidationButtonProps) {
-  const [status, setStatus] = useState<'idle' | 'exporting' | 'error'>('idle');
+  const [status, setStatus] = useState<keyof typeof LABELS>('idle');
 
   async function handleClick() {
     setStatus('exporting');
     try {
       const { exportValidationReportToExcel } = await import('../../report');
-      const bytes = await exportValidationReportToExcel(report);
-      const blob = new Blob([bytes as BlobPart], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      });
-      const url = URL.createObjectURL(blob);
-      const link = window.document.createElement('a');
-      link.href = url;
-      link.download = filename ?? 'validation-report.xlsx';
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadBytes(
+        await exportValidationReportToExcel(report),
+        filename ?? 'validation-report.xlsx',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
       setStatus('idle');
     } catch (error) {
       console.error('foss-notices-viewer: validation report export failed', error);
@@ -43,11 +44,7 @@ export function ExportValidationButton({ report, filename }: ExportValidationBut
       onClick={handleClick}
       disabled={status === 'exporting'}
     >
-      {status === 'exporting'
-        ? 'Exporting…'
-        : status === 'error'
-          ? 'Export failed — retry'
-          : 'Export validation report'}
+      {LABELS[status]}
     </button>
   );
 }
