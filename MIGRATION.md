@@ -71,7 +71,8 @@ To allow a package anyway, add it to "exceptions" in license-compass.json, with 
 
 **Package metadata** is cleaned before it is printed or written: terminal escape sequences and control characters
 are removed, and CI logging commands such as `##vso[` are broken up. For an ordinary package the reports are
-identical to the tracker's; they differ only where a package's description or author contained such characters.
+identical to the tracker's, apart from the HTML report's footer, which names license-compass; they differ only where
+a package's description or author contained such characters.
 
 **Versions with build metadata.** A package whose version has a `+` part, such as `16.14.0+4.13.0`, made
 npm-license-tracker before 4.1.5 report the scan as incomplete. license-compass reads it like any other.

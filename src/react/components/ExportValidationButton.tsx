@@ -32,7 +32,7 @@ export function ExportValidationButton({ report, filename }: ExportValidationBut
       );
       setStatus('idle');
     } catch (error) {
-      console.error('foss-notices-viewer: validation report export failed', error);
+      console.error('license-compass: validation report export failed', error);
       setStatus('error');
     }
   }

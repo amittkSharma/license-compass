@@ -73,7 +73,7 @@ export function ExportButton({ document: doc, licenseRiskMap, filename }: Export
       downloadBytes(bytes, filename ?? meta.defaultFilename, meta.mimeType);
       setStatus('idle');
     } catch (error) {
-      console.error(`foss-notices-viewer: ${FORMAT_META[format].label} export failed`, error);
+      console.error(`license-compass: ${FORMAT_META[format].label} export failed`, error);
       setStatus('error');
     }
   }

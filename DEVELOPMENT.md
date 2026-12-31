@@ -53,7 +53,7 @@ with the recordings in `test/golden/snapshots/`. Temporary folders and dates are
 The recordings come from npm-license-tracker, which is a devDependency installed from its git tag, and the tests run
 the license-compass CLI from source. A refactoring that changes the output of any of these runs fails a test. To point the tests at another build, set `GOLDEN_BIN=/path/to/cli.js`.
 
-Three recordings differ from npm-license-tracker on purpose:
+Four recordings differ from npm-license-tracker on purpose:
 
 1. `04-policy-violation`: each violation has a `why:` line with the chain of packages that brought it in, and the
    message ends with how to add an exception.
@@ -61,6 +61,7 @@ Three recordings differ from npm-license-tracker on purpose:
    name.
 3. `10-incomplete-scan`: an incomplete scan exits with 2, not 1, so a pipeline can tell a broken install from a
    license that isn't allowed.
+4. `02-all-formats` and `04-policy-violation`: the HTML report's footer names license-compass.
 
 Re-record only when a change is intended, and read the diff of the snapshot files before you commit it:
 
