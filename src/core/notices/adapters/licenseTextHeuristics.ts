@@ -3,12 +3,7 @@ interface Heuristic {
   test: (text: string) => boolean;
 }
 
-/**
- * Best-effort SPDX id detection from raw license *text*. Needed because some
- * inputs (generate-license-file's plain-text output) only carry the license
- * body, never an SPDX identifier. This is a heuristic, not a license
- * classifier — verify before relying on it for a compliance decision.
- */
+// The first match wins.
 const HEURISTICS: Heuristic[] = [
   {
     id: 'MIT',
@@ -59,6 +54,10 @@ const HEURISTICS: Heuristic[] = [
   },
 ];
 
+/**
+ * A guess at the SPDX id of a license text, or `Unknown License`. It looks for telling phrases only, so
+ * verify it before a compliance decision rests on it.
+ */
 export function guessLicenseIdFromText(text: string): string {
   for (const heuristic of HEURISTICS) {
     if (heuristic.test(text)) return heuristic.id;

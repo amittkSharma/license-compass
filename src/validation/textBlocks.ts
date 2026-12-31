@@ -1,6 +1,6 @@
 export interface TextBlock {
   text: string;
-  /** 0-based character offset of this block's start in the original input. */
+  /** 0-based offset in the input */
   start: number;
 }
 

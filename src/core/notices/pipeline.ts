@@ -32,10 +32,7 @@ export const FORMAT_IDS: NoticesFileFormat[] = [
   'license-compass',
 ];
 
-/**
- * Only meaningful for `"black-duck"` — silently ignored by the other formats, which
- * have no equivalent override.
- */
+/** Used by `black-duck` only; the other formats ignore it. */
 export interface FormatAdapterOptions {
   sectionDelimiter?: BlackDuckAdapterOptions['sectionDelimiter'];
 }
@@ -45,7 +42,8 @@ export function parseByFormat(
   text: string,
   options: FormatAdapterOptions = {},
 ): NoticesDocument {
-  checkInput(text, FORMAT_META[format].kind);
+  // the JSON adapters check their own input, nesting depth included
+  if (FORMAT_META[format].kind === 'text') checkInput(text, 'text');
   switch (format) {
     case 'spdx':
       return parseSpdxDocument(text);
@@ -61,15 +59,11 @@ export function parseByFormat(
 }
 
 /**
- * Checks the input's content shape against what the selected format expects — SPDX/CycloneDX
- * are JSON, generate-license-file/Black Duck are plain text — before running the (much more
- * expensive) full schema validation. Catches the most common mistake (wrong format selected
- * for the content in hand) with an immediate, specific message instead of a wall of schema
- * errors.
+ * Whether the text is JSON or plain text as the format expects, checked before the slower schema
+ * validation. Picking the wrong format is the common mistake, and one message beats a wall of schema errors.
  */
 export function checkFormatMatch(format: NoticesFileFormat, text: string): string | null {
   const meta = FORMAT_META[format];
-  const looksLikeJson = /^\s*[{[]/.test(text);
   const problem = inputProblem(text, meta.kind);
   if (problem) return problem;
 
@@ -82,9 +76,8 @@ export function checkFormatMatch(format: NoticesFileFormat, text: string): strin
     }
   }
 
-  if (looksLikeJson) {
+  if (/^\s*[{[]/.test(text)) {
     return `${meta.label} expects a plain-text notices file, but this one looks like JSON. Did you mean SPDX or CycloneDX?`;
   }
-
   return null;
 }

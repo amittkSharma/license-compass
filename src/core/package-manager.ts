@@ -45,13 +45,7 @@ export function describePackageManagerDetails(pm: PackageManagerInfo): string {
 /** `pnpm 9.15.9`, `Yarn 4.x (Berry)`, `npm 7 or newer`, `unknown` */
 export function describePackageManager(pm: PackageManagerInfo): string {
   if (pm.name === 'unknown') return 'unknown';
-  const name = pm.name === 'npm' ? 'npm' : pm.name === 'pnpm' ? 'pnpm' : 'Yarn';
   const version = packageManagerVersion(pm) || 'version not recorded';
-  const family =
-    pm.name === 'yarn' && pm.family === 'berry'
-      ? ' (Berry)'
-      : pm.name === 'yarn'
-        ? ' (classic)'
-        : '';
-  return `${name} ${version}${family}`;
+  if (pm.name !== 'yarn') return `${pm.name} ${version}`;
+  return `Yarn ${version} (${pm.family === 'berry' ? 'Berry' : 'classic'})`;
 }

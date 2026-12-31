@@ -2,10 +2,9 @@ import Ajv, { type ErrorObject, type ValidateFunction } from 'ajv';
 import { type Pointers, parse as parseWithSourceMap } from 'json-source-map';
 import type { NoticesSource } from '../core/notices/types';
 import { offsetToLineColumn } from './lineUtils';
+import type { ValidationIssue, ValidationReport } from './types';
 
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/;
-
-import type { ValidationIssue, ValidationReport } from './types';
 
 const compiledValidators = new WeakMap<Record<string, unknown>, ValidateFunction>();
 
@@ -16,13 +15,10 @@ function getCompiledValidator(
   const cached = compiledValidators.get(schema);
   if (cached) return cached;
 
-  // allErrors: collect every violation in one pass instead of stopping at the first.
-  // strict: false — the vendored official schemas use constructs (e.g. $comment) ajv's
-  // strict mode warns about; that's a property of the upstream schema, not a bug here.
+  // the official schemas use constructs ajv's strict mode objects to
   const ajv = new Ajv({ allErrors: true, strict: false });
-  // The only formats the vendored schemas use. date-time and uri are checked (RFC 3339, and a URL with a
-  // scheme); the CycloneDX iri-reference and idn-email are accepted as they are, as before: the aim is
-  // one report for the whole file, not a strict check of every link and address.
+  // The formats the schemas use. iri-reference and idn-email are accepted unchecked: the aim is one
+  // report on the whole file, not a strict check of every link and address.
   ajv.addFormat('date-time', (value) => DATE_TIME.test(value) && !Number.isNaN(Date.parse(value)));
   ajv.addFormat('uri', (value) => /^[a-z][a-z0-9+.-]*:/i.test(value) && URL.canParse(value));
   ajv.addFormat('iri-reference', true);
@@ -71,7 +67,7 @@ function suggestFix(error: ErrorObject): string {
   }
 }
 
-/** For `required`/`additionalProperties`, point at the specific missing/extra key instead of its parent object. */
+/** For `required` and `additionalProperties`, the missing or extra key rather than its parent. */
 function resolvePointer(error: ErrorObject): string {
   if (error.keyword === 'required') {
     const missing = (error.params as { missingProperty?: string }).missingProperty;
@@ -91,8 +87,7 @@ function buildIssues(
   if (!errors) return [];
   return errors.map((error) => {
     const pointer = resolvePointer(error);
-    // The exact pointer misses for a *missing* required property (it doesn't exist in the
-    // source), so fall back to the position of the object that should have contained it.
+    // a missing property has no position of its own: use its parent's
     const position =
       pointers[pointer]?.key ?? pointers[pointer]?.value ?? pointers[error.instancePath]?.value;
     return {
@@ -130,14 +125,11 @@ export interface SchemaChoice {
 export interface JsonSchemaValidationOptions extends SchemaChoice {
   input: string | Record<string, unknown>;
   format: NoticesSource;
-  /** Picks the schema once the document is parsed (e.g. by its spec version); the fixed one is used otherwise. */
+  /** Picks the schema from the parsed document, e.g. by spec version */
   select?: (data: unknown) => SchemaChoice;
 }
 
-/**
- * Validates a JSON document against an official JSON Schema, reporting every violation in
- * a single pass (not just the first) with a line/column and a concrete fix suggestion for each.
- */
+/** Every way the document breaks the schema, each with its line and column and a suggested fix. */
 export function validateJsonAgainstSchema(options: JsonSchemaValidationOptions): ValidationReport {
   const { input, format, select } = options;
 

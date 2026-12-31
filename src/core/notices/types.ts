@@ -1,6 +1,5 @@
 export type RiskTier = 'permissive' | 'weak-copyleft' | 'copyleft' | 'proprietary' | 'unknown';
 
-/** Whether a component is a dependency of the analyzed project itself, or of one of its dependencies. Undefined when the source format has no dependency graph to derive this from (or the graph doesn't reach this component). */
 export type DependencyType = 'direct' | 'transitive';
 
 export interface LicenseInfo {
@@ -19,9 +18,9 @@ export interface Component {
   version?: string;
   purl?: string;
   homepage?: string;
-  /** The person(s) or organization(s) that authored/supplied the component, if the source format carries it. */
+  /** Author or supplier, as the source format writes it */
   author?: string;
-  /** Direct vs. transitive, derived from the source format's own dependency graph (SPDX relationships, CycloneDX dependencies) when one is present. */
+  /** From the file's own dependency graph; undefined when it has none or it does not reach the component */
   dependencyType?: DependencyType;
   licenses: LicenseInfo[];
   copyrights: CopyrightNotice[];
@@ -35,7 +34,7 @@ export type NoticesSource =
   | 'license-compass'
   | 'unknown';
 
-/** The project/codebase being analyzed, as opposed to its third-party components. Not every source format carries this. */
+/** The project the file describes, as opposed to its components. */
 export interface ProjectMeta {
   name?: string;
   version?: string;
@@ -44,7 +43,7 @@ export interface ProjectMeta {
 export interface NoticesDocument {
   source: NoticesSource;
   generatedAt?: string;
-  /** The analyzed project's own identity, when the source format records one (SPDX document name, CycloneDX metadata.component). */
+  /** SPDX document name or CycloneDX `metadata.component`, when present */
   project?: ProjectMeta;
   components: Component[];
 }

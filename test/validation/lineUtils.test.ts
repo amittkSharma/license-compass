@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { offsetToLineColumn } from '../../src/validation/lineUtils';
+import { lineFinder, offsetToLineColumn } from '../../src/validation/lineUtils';
 
 describe('offsetToLineColumn', () => {
   it('returns line 1 column 1 for the start of the text', () => {
@@ -21,5 +21,15 @@ describe('offsetToLineColumn', () => {
 
   it('clamps to the end of the text for an out-of-range offset', () => {
     expect(offsetToLineColumn('abc', 100)).toEqual({ line: 1, column: 4 });
+  });
+});
+
+describe('lineFinder', () => {
+  it('gives the same line as offsetToLineColumn for every offset', () => {
+    const text = 'a\n\nbc\nd\n';
+    const lineOf = lineFinder(text);
+    for (let offset = 0; offset <= text.length + 2; offset++) {
+      expect(lineOf(offset)).toBe(offsetToLineColumn(text, offset).line);
+    }
   });
 });

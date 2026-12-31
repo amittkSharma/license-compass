@@ -56,10 +56,11 @@ export const reportDate = (date: Date): string =>
 export const reportTimestamp = (date: Date): string =>
   `${reportDate(date)}_${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
 
-// File names are limited to 255 bytes (not characters); leave room for the timestamp and a `-N` suffix.
+/** File names are limited to 255 bytes, not characters; this leaves room for the timestamp and a `-N` suffix. */
 const MAX_NAME_BYTES = 200;
 
-const utf8 = new TextEncoder(); // not Buffer: this module also runs in the browser
+// TextEncoder, not Buffer: this module also runs in the browser.
+const utf8 = new TextEncoder();
 
 /** The longest prefix of `text` that fits in `limit` UTF-8 bytes, cut between whole characters. */
 const truncateBytes = (text: string, limit: number): string => {
@@ -73,12 +74,14 @@ const truncateBytes = (text: string, limit: number): string => {
   return out;
 };
 
-/**
- * Name of a run's output folder: `<project name>_<timestamp>`. Characters file systems reject
- * (`/ \\ : * ? " < > |` and control characters) become `-`, so `@scope/pkg` is `@scope-pkg`.
- */
+/** Replaces what a file name cannot hold (`/ \\ : * ? " < > |`, control characters) with `-`. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what it replaces
+const fileSafe = (text: string): string => text.replace(/[\x00-\x1f\\/:*?"<>|]/g, '-');
+
+/** Name of a run's output folder: `<project name>_<timestamp>`, with `@scope/pkg` made `@scope-pkg`. */
 export const runFolderName = (projectName: string, date: Date): string => {
-  const safe = truncateBytes(fileSafe(projectName), MAX_NAME_BYTES).replace(/^[.\s]+|[.\s]+$/g, ''); // Windows drops trailing dots and spaces
+  // Windows drops trailing dots and spaces; a leading dot hides the folder elsewhere
+  const safe = truncateBytes(fileSafe(projectName), MAX_NAME_BYTES).replace(/^[.\s]+|[.\s]+$/g, '');
   return `${safe || 'project'}_${reportTimestamp(date)}`;
 };
 
@@ -104,7 +107,7 @@ export const licenseLabel = (licenses: string): string => {
 export function summarize(report: LicenseReport) {
   const entries = Object.values(report.license.packages);
   const direct = entries.filter((e) => e.dependencyType === 'direct').length;
-  // grouped by display label, so `(MIT OR ISC)` and `MIT OR ISC` are one license
+  // by label, so `(MIT OR ISC)` and `MIT OR ISC` count as one license
   const perLicense = new Map<string, number>();
   for (const e of entries) {
     const label = licenseLabel(e.licenses);
@@ -115,12 +118,6 @@ export function summarize(report: LicenseReport) {
   );
   return { total: entries.length, direct, transitive: entries.length - direct, licenses };
 }
-
-/** Replaces what a file name cannot hold (`/ \\ : * ? " < > |`, control characters) with `-`. */
-const fileSafe = (text: string): string =>
-  Array.from(text)
-    .map((ch) => (ch.charCodeAt(0) < 32 || '\\/:*?"<>|'.includes(ch) ? '-' : ch))
-    .join('');
 
 /**
  * Name of a package's license file inside `licenses/`: `<package name>@<version>`. Both parts come from a

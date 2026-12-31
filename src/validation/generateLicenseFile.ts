@@ -1,4 +1,4 @@
-import { offsetToLineColumn } from './lineUtils';
+import { lineFinder } from './lineUtils';
 import { splitWithOffsets } from './textBlocks';
 import type { ValidationIssue, ValidationReport } from './types';
 
@@ -6,9 +6,7 @@ const SEPARATOR_LINE = /^-{5,}\s*$/gm;
 const DEPENDENCY_LINE = /^\s*-\s+(.+)$/gm;
 const DEPENDENCY_HAS_VERSION = /^.+@[^@]+$/;
 const LICENSE_HEADING = /contains? the following license:/i;
-// generate-license-file prepends this banner before the first entry and appends it again
-// after the last separator, so the final "block" a naive split produces is often just the
-// banner repeated with no license content — that's expected output, not a malformed block.
+// Repeated after the last separator, so the last block is often this banner alone.
 const CREDIT_BANNER =
   /This file was generated with the generate-license-file npm package!\r?\nhttps:\/\/www\.npmjs\.com\/package\/generate-license-file/i;
 
@@ -17,14 +15,9 @@ const STANDARD =
   'package generate-license-file does not publish an official schema for this format.';
 
 /**
- * Checks a generate-license-file text export against the structural shape
- * `parseGenerateLicenseFileText` relies on: dashed separators between blocks, a
- * "contains the following license:" heading per block, and at least one
- * "- name@version" dependency line above each heading. There's no official spec
- * for this format to validate against (see the README's Caveats section) — this
- * validator checks this package's own parsing assumptions instead, so a clean
- * report here means the file will parse the way you expect, not that it's
- * "spec-compliant".
+ * Checks a generate-license-file text has the layout `parseGenerateLicenseFileText` reads: dashed
+ * separators, and in each block `- name@version` lines above a "contains the following license:" heading.
+ * The format has no published spec.
  */
 export function validateGenerateLicenseFileText(input: string): ValidationReport {
   const issues: ValidationIssue[] = [];
@@ -52,13 +45,12 @@ export function validateGenerateLicenseFileText(input: string): ValidationReport
     };
   }
 
+  const lineOf = lineFinder(input);
   for (const block of blocks) {
-    // Skip a block that's nothing but the repeated trailing credit banner — real
-    // generate-license-file output ends with exactly this, and it isn't a license block.
     if (block.text.replace(CREDIT_BANNER, '').trim().length === 0) continue;
 
     const leadingWhitespace = block.text.length - block.text.trimStart().length;
-    const blockLine = offsetToLineColumn(input, block.start + leadingWhitespace).line;
+    const blockLine = lineOf(block.start + leadingWhitespace);
     const licenseHeadingMatch = LICENSE_HEADING.exec(block.text);
 
     if (!licenseHeadingMatch) {
@@ -93,9 +85,8 @@ export function validateGenerateLicenseFileText(input: string): ValidationReport
     for (const dependencyMatch of dependencyMatches) {
       const entry = (dependencyMatch[1] ?? '').trim();
       if (!DEPENDENCY_HAS_VERSION.test(entry)) {
-        const line = offsetToLineColumn(input, block.start + (dependencyMatch.index ?? 0)).line;
         issues.push({
-          line,
+          line: lineOf(block.start + (dependencyMatch.index ?? 0)),
           column: 1,
           path: '(dependency line)',
           message: `Dependency entry "${entry}" doesn't look like "name@version" — it will be parsed with an undefined version.`,
@@ -106,9 +97,8 @@ export function validateGenerateLicenseFileText(input: string): ValidationReport
     }
   }
 
-  const valid = issues.every((issue) => issue.severity !== 'error');
   return {
-    valid,
+    valid: issues.every((issue) => issue.severity !== 'error'),
     format: 'generate-license-file',
     standard: STANDARD,
     issueCount: issues.length,

@@ -1,12 +1,6 @@
 import type { NoticesSource } from './types';
 
-/**
- * Per-adapter caveats about the reliability of the *license information itself* — as opposed to
- * the general field-availability caveats in the README's Caveats section. Shown under the
- * license section of `<ComponentRow>`'s detail view. Sources with no license-specific caveat
- * (e.g. `"unknown"`, for a document assembled by hand rather than through an adapter) have no
- * entry and render nothing.
- */
+/** How far to trust the license each format reports, shown under a component's license. */
 export const ADAPTER_LICENSE_DISCLAIMERS: Partial<Record<NoticesSource, string>> = {
   spdx: 'SPDX only records a license identifier — never the license\'s full text or a canonical URL — so those fields read "No information" above by design. Verify against the license\'s own official text before treating this as a compliance record.',
   cyclonedx:

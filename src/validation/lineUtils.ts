@@ -3,7 +3,7 @@ export interface LineColumn {
   column: number;
 }
 
-/** Converts a 0-based character offset into a 1-indexed line/column pair. */
+/** The 1-based line and column of a 0-based offset. */
 export function offsetToLineColumn(text: string, offset: number): LineColumn {
   let line = 1;
   let column = 1;
@@ -17,4 +17,24 @@ export function offsetToLineColumn(text: string, offset: number): LineColumn {
     }
   }
   return { line, column };
+}
+
+/**
+ * `offsetToLineColumn(text, offset).line` for many offsets of one text, without rescanning the text from
+ * the start each time.
+ */
+export function lineFinder(text: string): (offset: number) => number {
+  const breaks: number[] = [];
+  for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1)) breaks.push(i);
+  return (offset) => {
+    // the number of line breaks before the offset
+    let low = 0;
+    let high = breaks.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (breaks[mid] < offset) low = mid + 1;
+      else high = mid;
+    }
+    return low + 1;
+  };
 }

@@ -21,9 +21,8 @@ const CYCLONEDX_1_6: SchemaChoice = {
 };
 
 /**
- * Validates a CycloneDX BOM against the official JSON Schema for its `specVersion`:
- * "1.6" files against the 1.6 schema, anything else against 1.5. Every violation is reported, not just the first, each with a line
- * number and a suggested fix.
+ * Validates a CycloneDX BOM against the official JSON Schema of its `specVersion`: 1.6, else 1.5. Every
+ * violation is reported, each with its line and a suggested fix.
  */
 export function validateCycloneDxBom(input: string | Record<string, unknown>): ValidationReport {
   return validateJsonAgainstSchema({

@@ -17,7 +17,8 @@ export function validateByFormat(
   text: string,
   options: FormatAdapterOptions = {},
 ): ValidationReport {
-  checkInput(text, FORMAT_META[format].kind); // the schema check walks the file recursively
+  // the schema check recurses, so the nesting limit protects the stack
+  checkInput(text, FORMAT_META[format].kind);
   switch (format) {
     case 'spdx':
       return validateSpdxDocument(text);

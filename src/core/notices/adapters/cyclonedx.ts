@@ -75,19 +75,9 @@ function extractHomepage(component: CycloneDxComponent): string | undefined {
   )?.url;
 }
 
-// CycloneDX carries "who made this" two ways: the free-text `author` field (1.4/1.5), or a
-// structured `supplier` organization (the field the spec is migrating toward). Prefer whichever
-// is actually present rather than requiring one specific shape.
-function extractAuthor(component: CycloneDxComponent): string | undefined {
-  return component.author ?? component.supplier?.name;
-}
-
 /**
- * Walks the top-level `dependencies` array (an adjacency list of `{ref, dependsOn}` edges)
- * breadth-first from `metadata.component`'s `bom-ref` to classify every reachable component
- * ref as direct or transitive. Components absent from the graph — including every BOM that
- * omits `dependencies` entirely, which real-world exports frequently do — are left unmapped,
- * which the caller treats as "unknown" rather than guessing.
+ * Direct or transitive for each component reachable from `metadata.component` through `dependencies`.
+ * Many BOMs have no `dependencies`; their components stay unclassified rather than guessed.
  */
 function classifyDependencyTypes(bom: CycloneDxBom): Map<string, DependencyType> {
   const rootRef = bom.metadata?.component?.['bom-ref'];
@@ -104,31 +94,24 @@ function classifyDependencyTypes(bom: CycloneDxBom): Map<string, DependencyType>
 
   const visited = new Set([rootRef, ...rootDirect]);
   const queue = [...rootDirect];
-  let current: string | undefined = queue.shift();
-  while (current !== undefined) {
-    for (const next of edges.get(current) ?? []) {
+  for (let i = 0; i < queue.length; i++) {
+    for (const next of edges.get(queue[i]) ?? []) {
       if (visited.has(next)) continue;
       visited.add(next);
       result.set(next, 'transitive');
       queue.push(next);
     }
-    current = queue.shift();
   }
 
   return result;
 }
 
-/**
- * Parses a CycloneDX JSON BOM (1.4/1.5, e.g. from `cyclonedx-npm`, `syft`, or
- * Black Duck's own "export as CycloneDX" option) into the package's
- * normalized `NoticesDocument`.
- */
+/** Reads a CycloneDX JSON BOM, as written by `cyclonedx-npm`, `syft` or Black Duck's CycloneDX export. */
 export function parseCycloneDxBom(input: string | Record<string, unknown>): NoticesDocument {
   const bom: CycloneDxBom =
     typeof input === 'string' ? (parseJsonInput(input) as CycloneDxBom) : (input as CycloneDxBom);
 
   const dependencyTypes = classifyDependencyTypes(bom);
-
   const components: Component[] = (bom.components ?? [])
     .filter((component): component is CycloneDxComponent & { name: string } =>
       Boolean(component.name),
@@ -138,20 +121,18 @@ export function parseCycloneDxBom(input: string | Record<string, unknown>): Noti
       version: component.version,
       purl: component.purl,
       homepage: extractHomepage(component),
-      author: extractAuthor(component),
+      // `author` is free text; newer BOMs name the `supplier` instead
+      author: component.author ?? component.supplier?.name,
       dependencyType: component['bom-ref'] ? dependencyTypes.get(component['bom-ref']) : undefined,
       licenses: extractLicenses(component.licenses),
       copyrights: component.copyright ? [{ text: component.copyright }] : [],
     }));
 
-  const projectComponent = bom.metadata?.component;
-
+  const project = bom.metadata?.component;
   return {
     source: 'cyclonedx',
     generatedAt: bom.metadata?.timestamp,
-    project: projectComponent?.name
-      ? { name: projectComponent.name, version: projectComponent.version }
-      : undefined,
+    project: project?.name ? { name: project.name, version: project.version } : undefined,
     components,
   };
 }

@@ -3,15 +3,13 @@ import type { NoticesSource } from '../core/notices/types';
 export type ValidationSeverity = 'error' | 'warning';
 
 export interface ValidationIssue {
-  /** 1-indexed line number in the original input, or null if not attributable to one line. */
+  /** 1-based; null when the issue is not on one line */
   line: number | null;
-  /** 1-indexed column on that line, or null. */
+  /** 1-based */
   column: number | null;
-  /** JSON pointer (JSON formats) or a synthetic locator (text formats) identifying what failed. */
+  /** A JSON pointer, or a locator such as `(section header)` for the text formats */
   path: string;
-  /** What's wrong. */
   message: string;
-  /** A concrete next step to fix it. */
   suggestion: string;
   severity: ValidationSeverity;
 }
@@ -19,9 +17,8 @@ export interface ValidationIssue {
 export interface ValidationReport {
   valid: boolean;
   format: NoticesSource;
-  /** What the input was checked against — an official spec's JSON Schema, or this package's own structural rules. */
+  /** What the input was checked against: an official JSON Schema, or this package's own rules */
   standard: string;
   issueCount: number;
-  /** Every issue found in one pass — never just the first. */
   issues: ValidationIssue[];
 }

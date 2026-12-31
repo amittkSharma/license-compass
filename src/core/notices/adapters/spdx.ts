@@ -1,5 +1,5 @@
 import { parseJsonInput } from '../input';
-import type { Component, DependencyType, LicenseInfo, NoticesDocument } from '../types';
+import type { Component, DependencyType, NoticesDocument } from '../types';
 
 interface SpdxExternalRef {
   referenceCategory?: string;
@@ -56,18 +56,16 @@ function extractPurl(pkg: SpdxPackage): string | undefined {
   return pkg.externalRefs?.find((ref) => ref.referenceType === 'purl')?.referenceLocator;
 }
 
-// SPDX's agent-syntax fields look like "Person: Jane Doe (jane@example.com)" or
-// "Organization: Acme Inc." — the "who" is `originator`, falling back to `supplier`
-// (the immediate distributor) when the package's true author wasn't recorded.
+/** `originator`, else the distributing `supplier`, without the `Person: ` or `Organization: ` prefix. */
 function extractAuthor(pkg: SpdxPackage): string | undefined {
   const raw = cleanValue(pkg.originator) ?? cleanValue(pkg.supplier);
   return raw?.replace(/^(Person|Organization|Tool):\s*/, '');
 }
 
-// The analyzed project's own SPDXID: either the target of a DESCRIBES relationship from the
-// document (or the source of a DESCRIBED_BY pointing at the document), or — for the many
-// real-world exports that skip that indirection and hang top-level DEPENDS_ON edges straight
-// off the document node — the document's own SPDXID.
+/**
+ * The SPDXID of the package the document describes (DESCRIBES or DESCRIBED_BY). Many exports skip that
+ * and hang their DEPENDS_ON edges off the document itself, so the document's own id is the fallback.
+ */
 function findRootElementId(doc: SpdxDocument): string {
   const docId = doc.SPDXID ?? 'SPDXRef-DOCUMENT';
   for (const rel of doc.relationships ?? []) {
@@ -90,10 +88,8 @@ function findRootElementId(doc: SpdxDocument): string {
 }
 
 /**
- * Walks `relationships` (DEPENDS_ON, and its inverse DEPENDENCY_OF) breadth-first from the
- * project's root element to classify every reachable SPDXID as direct or transitive. Packages
- * absent from the graph (most real-world SPDX exports carry no relationships at all) are left
- * unmapped, which the caller treats as "unknown" rather than guessing.
+ * Direct or transitive for each package reachable from the root through DEPENDS_ON and DEPENDENCY_OF.
+ * Most SPDX exports have no such relationships; their packages stay unclassified rather than guessed.
  */
 function classifyDependencyTypes(doc: SpdxDocument): Map<string, DependencyType> {
   const edges = new Map<string, string[]>();
@@ -119,37 +115,28 @@ function classifyDependencyTypes(doc: SpdxDocument): Map<string, DependencyType>
 
   const visited = new Set([rootId, ...rootDirect]);
   const queue = [...rootDirect];
-  let current: string | undefined = queue.shift();
-  while (current !== undefined) {
-    for (const next of edges.get(current) ?? []) {
+  for (let i = 0; i < queue.length; i++) {
+    for (const next of edges.get(queue[i]) ?? []) {
       if (visited.has(next)) continue;
       visited.add(next);
       result.set(next, 'transitive');
       queue.push(next);
     }
-    current = queue.shift();
   }
 
   return result;
 }
 
-/**
- * Parses an SPDX 2.x JSON document (the format emitted by `spdx-sbom-generator`,
- * `syft -o spdx-json`, and most SCA tools' "export as SPDX" option) into the
- * package's normalized `NoticesDocument`.
- */
+/** Reads an SPDX 2.x JSON document, as written by `syft -o spdx-json` and most SCA tools. */
 export function parseSpdxDocument(input: string | Record<string, unknown>): NoticesDocument {
   const doc: SpdxDocument =
     typeof input === 'string' ? (parseJsonInput(input) as SpdxDocument) : (input as SpdxDocument);
 
   const dependencyTypes = classifyDependencyTypes(doc);
-
   const components: Component[] = (doc.packages ?? [])
     .filter((pkg): pkg is SpdxPackage & { name: string } => Boolean(pkg.name))
     .map((pkg) => {
-      const licenses: LicenseInfo[] = extractLicenseIds(pkg).map((id) => ({ id, name: id }));
       const copyrightText = cleanValue(pkg.copyrightText);
-
       return {
         name: pkg.name,
         version: cleanValue(pkg.versionInfo),
@@ -157,13 +144,12 @@ export function parseSpdxDocument(input: string | Record<string, unknown>): Noti
         homepage: cleanValue(pkg.homepage),
         author: extractAuthor(pkg),
         dependencyType: pkg.SPDXID ? dependencyTypes.get(pkg.SPDXID) : undefined,
-        licenses,
+        licenses: extractLicenseIds(pkg).map((id) => ({ id, name: id })),
         copyrights: copyrightText ? [{ text: copyrightText }] : [],
       };
     });
 
   const projectName = cleanValue(doc.name);
-
   return {
     source: 'spdx',
     generatedAt: doc.creationInfo?.created,

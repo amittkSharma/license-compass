@@ -1,9 +1,6 @@
 import type { Component, RiskTier } from './types';
 
-/**
- * A curated default — not exhaustive. Override per-org via the `customMap` argument
- * or the `licenseRiskMap` prop on the React components.
- */
+/** The common licenses only; extend or override it with `customMap` or the `licenseRiskMap` prop. */
 export const DEFAULT_LICENSE_RISK_MAP: Record<string, RiskTier> = {
   MIT: 'permissive',
   'Apache-2.0': 'permissive',
@@ -46,35 +43,35 @@ function worstOf(a: RiskTier, b: RiskTier): RiskTier {
 }
 
 /**
- * Classifies a single SPDX id (or a simple SPDX expression such as
- * "(MIT OR Apache-2.0)") into a risk tier. For expressions, returns the
- * *worst* tier among the referenced ids — a conservative default for
- * compliance review, since the safest license in an OR-expression is not
- * guaranteed to be the one a consumer actually complies with.
+ * The risk tier of a license id or expression such as `(MIT OR Apache-2.0)`. An expression gets the worst
+ * tier of its ids: nothing guarantees the consumer complies with the safest choice of an OR.
  */
 export function classifyLicense(
   licenseId: string | undefined | null,
   customMap: Record<string, RiskTier> = {},
 ): RiskTier {
   if (!licenseId) return 'unknown';
+  const tierOf = (id: string): RiskTier | undefined =>
+    Object.hasOwn(customMap, id) ? customMap[id] : DEFAULT_LICENSE_RISK_MAP[id];
 
-  const map = { ...DEFAULT_LICENSE_RISK_MAP, ...customMap };
   const normalized = licenseId.trim();
-  const direct = map[normalized];
+  const direct = tierOf(normalized);
   if (direct) return direct;
 
-  const ids = normalized
-    .match(/[A-Za-z0-9.\-+]+/g)
-    ?.filter((token) => !['OR', 'AND', 'WITH'].includes(token));
-  if (!ids || ids.length === 0) return 'unknown';
-
-  const tiers = ids.map((id) => map[id]).filter((tier): tier is RiskTier => Boolean(tier));
-  if (tiers.length === 0) return 'unknown';
-
-  return tiers.reduce(worstOf, 'permissive');
+  let worst: RiskTier = 'permissive';
+  let known = false;
+  for (const id of normalized.match(/[A-Za-z0-9.\-+]+/g) ?? []) {
+    if (id === 'OR' || id === 'AND' || id === 'WITH') continue;
+    const tier = tierOf(id);
+    if (tier) {
+      worst = worstOf(worst, tier);
+      known = true;
+    }
+  }
+  return known ? worst : 'unknown';
 }
 
-/** Human-readable label for each risk tier, e.g. for a badge or an exported spreadsheet column. */
+/** Display name of each risk tier. */
 export const RISK_LABELS: Record<RiskTier, string> = {
   permissive: 'Permissive',
   'weak-copyleft': 'Weak Copyleft',
@@ -83,11 +80,7 @@ export const RISK_LABELS: Record<RiskTier, string> = {
   unknown: 'Unknown',
 };
 
-/**
- * A component can carry several licenses (dual-licensed, or an SPDX expression per license
- * entry) — this returns the *worst* tier among all of them, the same conservative rule
- * `classifyLicense` applies within a single OR-expression.
- */
+/** The worst tier among a component's licenses, by the same rule as `classifyLicense`. */
 export function classifyComponentRisk(
   component: Component,
   customMap: Record<string, RiskTier> = {},

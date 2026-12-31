@@ -3,9 +3,7 @@ import { type DependencyChain, formatChain, type PackageEntry } from './model';
 import { licenseLabel } from './report-model';
 
 interface PolicyRules {
-  /** Fail when a package carries any of these licenses */
   failOn?: string[];
-  /** Fail when a package carries none of these licenses */
   onlyAllow?: string[];
 }
 
@@ -14,19 +12,19 @@ export interface PolicyViolation {
   package: string;
   licenses: string;
   rule: 'failOn' | 'onlyAllow';
-  /** How the project depends on the package, when the scan could tell */
+  /** Set when the scan could tell how the project depends on the package */
   why?: DependencyChain;
   /** The exception that allowed the package until it expired */
   expired?: LicenseException;
 }
 
-/** Human wording of each rule, shared by the error message and every report. */
+/** Wording of each rule, shared by the error message and every report. */
 export const ruleText = {
   failOn: 'license is on the failOn list',
   onlyAllow: 'not allowed by the onlyAllow list',
 } as const;
 
-/** The lines that explain a violation after its rule, for every report: how it got in, a lapsed exception. */
+/** The lines explaining a violation after its rule: how the package got in, and any lapsed exception. */
 export const violationNotes = (v: PolicyViolation): string[] => [
   ...(v.why ? [`why: ${formatChain(v.why)}`] : []),
   ...(v.expired ? [`exception expired on ${v.expired.expires}: ${v.expired.reason}`] : []),
@@ -34,7 +32,7 @@ export const violationNotes = (v: PolicyViolation): string[] => [
 
 export class LicensePolicyError extends Error {
   readonly violations: PolicyViolation[];
-  /** Where this run's reports were written (the reports are written before the policy is enforced) */
+  /** Where this run's reports were written; they are written before the policy is enforced */
   readonly outputFolder?: string;
 
   constructor(violations: PolicyViolation[], outputFolder?: string) {
@@ -115,8 +113,8 @@ export function expandPresets(list: string[], option: string): string[] {
 type Expr = { id: string; raw: string } | { op: 'and' | 'or'; left: Expr; right: Expr };
 
 /**
- * Lower-cased id, comparable between expression and policy list: the guessed-license `*` marker
- * is dropped and `GPL-2.0+` means `GPL-2.0-or-later`. (No version-range expansion: ids match exactly.)
+ * Lower-cased id, comparable between expression and policy list: the guessed-license `*` is dropped and
+ * `GPL-2.0+` means `GPL-2.0-or-later`. There is no other version-range expansion.
  */
 const normalizeId = (id: string): string =>
   id.trim().replace(/\*$/, '').replace(/\+$/, '-or-later').toLowerCase();
@@ -127,11 +125,12 @@ const normalizeId = (id: string): string =>
  * and free text such as `Custom: https://...`. Returns undefined when it is not a well-formed expression.
  */
 function parseExpression(text: string): Expr | undefined {
+  // a trailing `*` marks a guess, also on a whole expression: `(A OR B)*`
   const tokens =
     text
       .trim()
       .replace(/\*$/, '')
-      .match(/\(|\)|[^\s()]+/g) ?? []; // `(A OR B)*` is a guess
+      .match(/\(|\)|[^\s()]+/g) ?? [];
   const keyword = (t: string | undefined) => t?.toUpperCase();
   let i = 0;
 
@@ -173,7 +172,8 @@ function parseExpression(text: string): Expr | undefined {
     }
     if (keyword(tokens[i]) === 'WITH') {
       if (tokens[i + 1] === undefined) return undefined;
-      i += 2; // an exception narrows the obligations of the license; the license itself still applies
+      // the exception narrows the license's obligations; the license itself still applies
+      i += 2;
     }
     return { id: normalizeId(token), raw: token.replace(/\*$/, '') };
   };
@@ -195,20 +195,17 @@ const leaves = (expr: Expr, as: 'id' | 'raw' = 'id'): string[] =>
 /** The license ids in a package's licenses, as written: `(MIT OR Apache-2.0*)` -> `MIT`, `Apache-2.0`. */
 export const licenseIds = (licenses: string): string[] => leaves(toExpr(licenses), 'raw');
 
-/** Whether the expression can be satisfied using only the allowed licenses: OR needs one side, AND both. */
-const satisfied = (expr: Expr, allowed: Set<string>): boolean =>
-  'id' in expr
-    ? allowed.has(expr.id)
-    : expr.op === 'or'
-      ? satisfied(expr.left, allowed) || satisfied(expr.right, allowed)
-      : satisfied(expr.left, allowed) && satisfied(expr.right, allowed);
+/** Whether the allowed licenses alone satisfy the expression: OR needs one side, AND both. */
+function satisfied(expr: Expr, allowed: Set<string>): boolean {
+  if ('id' in expr) return allowed.has(expr.id);
+  if (expr.op === 'or') return satisfied(expr.left, allowed) || satisfied(expr.right, allowed);
+  return satisfied(expr.left, allowed) && satisfied(expr.right, allowed);
+}
 
 /**
- * Evaluates the license policy. License ids compare case-insensitively (SPDX ids are).
- * - failOn: violated when ANY license in the expression is listed (conservative: `MIT OR GPL-3.0`
- *   counts as GPL-3.0, even though the MIT option exists)
- * - onlyAllow: violated unless the expression can be satisfied with the allowed licenses: an `OR` needs
- *   one allowed side, an `AND` needs both. Unknown licenses never match.
+ * Checks each package against the policy. Ids compare case-insensitively, as SPDX ids do.
+ * `failOn` is violated when any license in the expression is listed, so `MIT OR GPL-3.0` fails on
+ * GPL-3.0. `onlyAllow` is violated unless the allowed licenses satisfy the expression.
  */
 export function checkLicensePolicy(
   packages: Record<string, PackageEntry>,

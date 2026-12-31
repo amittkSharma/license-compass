@@ -2,9 +2,8 @@ import type { Component, LicenseInfo, NoticesDocument } from '../types';
 import { guessLicenseIdFromText } from './licenseTextHeuristics';
 
 const SEPARATOR_LINE = /^-{5,}\s*$/m;
-// The tool prepends this banner before the first entry and appends it again after the
-// last separator, with no separator of its own between the header banner and entry #1 —
-// so it must be stripped out before splitting, not filtered out block-by-block.
+// Written before the first block with no separator after it, and again at the end, so it is removed
+// before splitting rather than skipped as a block.
 const CREDIT_BANNER =
   /This file was generated with the generate-license-file npm package!\r?\nhttps:\/\/www\.npmjs\.com\/package\/generate-license-file/gi;
 const DEPENDENCY_LINE = /^\s*-\s+(.+)$/gm;
@@ -19,15 +18,8 @@ function splitNameVersion(entry: string): { name: string; version?: string } {
 }
 
 /**
- * Parses the plain-text output of the `generate-license-file` npm package
- * (https://www.npmjs.com/package/generate-license-file). That tool groups
- * dependencies that share identical license text into one block, separated
- * by lines of dashes — so this adapter expands each block back into one
- * `Component` per dependency, all sharing the same parsed license.
- *
- * The tool embeds only the raw license *text*, never an SPDX id, so the
- * license id here is a best-effort guess (see `guessLicenseIdFromText`) —
- * falls back to "Unknown License" for anything unrecognized.
+ * Reads the text output of the `generate-license-file` npm package, one component per dependency.
+ * The file has license texts but no ids, so the id is guessed from the text (`guessLicenseIdFromText`).
  */
 export function parseGenerateLicenseFileText(input: string): NoticesDocument {
   const blocks = input
@@ -57,6 +49,7 @@ export function parseGenerateLicenseFileText(input: string): NoticesDocument {
     if (dependencies.length === 0) continue;
 
     const licenseId = guessLicenseIdFromText(licenseText);
+    // shared by every dependency in the block, as they share the text
     const licenses: LicenseInfo[] = [{ id: licenseId, name: licenseId, text: licenseText }];
 
     for (const dependency of dependencies) {

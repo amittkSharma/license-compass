@@ -16,12 +16,7 @@ export interface ToExportRowsOptions {
   licenseRiskMap?: Record<string, RiskTier>;
 }
 
-/**
- * Flattens a NoticesDocument down to the basic per-component fields (name, version,
- * license, risk, author, purl) used by the Excel export. Operates on the normalized model,
- * so it works the same regardless of which adapter (SPDX, CycloneDX, generate-license-file,
- * Black Duck) produced the document. Multiple licenses on one component are joined with "; ".
- */
+/** One row per component for the Excel export; several licenses are joined with `; `. */
 export function toExportRows(
   document: NoticesDocument,
   options: ToExportRowsOptions = {},
@@ -31,13 +26,11 @@ export function toExportRows(
       component.licenses.length > 0
         ? component.licenses.map((l) => l.name || l.id || NO_INFO).join('; ')
         : NO_INFO;
-    const risk = RISK_LABELS[classifyComponentRisk(component, options.licenseRiskMap)];
-
     return {
       name: component.name || NO_INFO,
       version: component.version || NO_INFO,
       license,
-      risk,
+      risk: RISK_LABELS[classifyComponentRisk(component, options.licenseRiskMap)],
       author: component.author || NO_INFO,
       purl: component.purl || NO_INFO,
     };

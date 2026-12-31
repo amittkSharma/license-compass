@@ -1,4 +1,4 @@
-import { offsetToLineColumn } from './lineUtils';
+import { lineFinder } from './lineUtils';
 import { splitWithOffsets } from './textBlocks';
 import type { ValidationIssue, ValidationReport } from './types';
 
@@ -13,16 +13,13 @@ const STANDARD =
   "template/version (see the README's Caveats section).";
 
 export interface BlackDuckValidationOptions {
-  /** Must match whatever `sectionDelimiter` you pass to `parseBlackDuckNotices`, if any. */
+  /** The same `sectionDelimiter` given to `parseBlackDuckNotices`, if any */
   sectionDelimiter?: RegExp;
 }
 
 /**
- * Checks a Black Duck Notices Report export against the structural shape
- * `parseBlackDuckNotices` relies on: sections divided by delimiter lines, each
- * component section having a "<name> <version>" header line and a "License:"
- * line. A clean report means the file will parse the way you expect, not that
- * it's "spec-compliant" — no such spec exists for this vendor format.
+ * Checks a Black Duck Notices Report has the layout `parseBlackDuckNotices` reads: divider lines, and a
+ * `<name> <version>` line and a `License:` line in each component's header. Black Duck publishes no spec.
  */
 export function validateBlackDuckNotices(
   input: string,
@@ -46,21 +43,17 @@ export function validateBlackDuckNotices(
     return { valid: false, format: 'black-duck', standard: STANDARD, issueCount: 1, issues };
   }
 
+  const lineOf = lineFinder(input);
   let componentsFound = 0;
   for (let i = 0; i < parts.length; i += 1) {
     const header = parts[i];
-    if (!header) continue;
-
-    const licenseLineMatch = LICENSE_LINE.exec(header.text);
-    if (!licenseLineMatch) continue; // preamble/summary section, not a component — not an error
+    // a section without a License: line is a preamble or summary
+    if (!LICENSE_LINE.test(header.text)) continue;
 
     componentsFound += 1;
-    // header.text starts right after the delimiter match, which is typically the
-    // newline that ended the delimiter's own line — skip that leading whitespace so
-    // the reported line/first-line point at the actual "<name> <version>" content,
-    // not the blank line the delimiter left behind.
+    // the section starts with the line break that ended the divider: report the line after it
     const leadingWhitespace = header.text.length - header.text.trimStart().length;
-    const headerLine = offsetToLineColumn(input, header.start + leadingWhitespace).line;
+    const headerLine = lineOf(header.start + leadingWhitespace);
     const nameVersionLine = header.text.trim().split(/\r?\n/)[0]?.trim() ?? '';
 
     if (!NAME_VERSION_LINE.exec(nameVersionLine)) {
@@ -71,16 +64,13 @@ export function validateBlackDuckNotices(
         message: `The section starting around line ${headerLine} has a "License:" line, but its first line ("${nameVersionLine}") doesn't match the expected "<name> <version>" shape.`,
         suggestion:
           'Make the section\'s first line "<component name> <version>" (e.g. "left-pad 1.3.0") — otherwise the whole line is used as the name and the version is left undefined.',
-        // Unlike a missing Copyright line (an optional field simply absent), this means the
-        // parser has no reliable name or version at all — it falls back to using the whole
-        // line as the name, producing a genuinely garbled component. That's not something to
-        // wave through as a warning.
+        // an error, not a warning: the component would get a garbled name and no version
         severity: 'error',
       });
     }
 
     const body = parts[i + 1]?.text ?? '';
-    if (!COPYRIGHT_LINE.exec(body)) {
+    if (!COPYRIGHT_LINE.test(body)) {
       issues.push({
         line: headerLine,
         column: 1,
@@ -92,7 +82,7 @@ export function validateBlackDuckNotices(
       });
     }
 
-    i += 1; // the next part was this section's body, already consumed
+    i += 1; // the body
   }
 
   if (componentsFound === 0) {
@@ -108,9 +98,8 @@ export function validateBlackDuckNotices(
     });
   }
 
-  const valid = issues.every((issue) => issue.severity !== 'error');
   return {
-    valid,
+    valid: issues.every((issue) => issue.severity !== 'error'),
     format: 'black-duck',
     standard: STANDARD,
     issueCount: issues.length,

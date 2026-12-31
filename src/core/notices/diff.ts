@@ -22,11 +22,7 @@ function licenseIdsKey(component: Component): string {
     .join(',');
 }
 
-/**
- * Compares two normalized notices documents by component name. Intended for
- * release-over-release compliance review — e.g. did a dependency bump also
- * change its declared license.
- */
+/** Compares two notices documents by component name, e.g. to see whether an upgrade changed a license. */
 export function diffNotices(before: NoticesDocument, after: NoticesDocument): NoticesDiff {
   const beforeMap = new Map(before.components.map((component) => [component.name, component]));
   const afterMap = new Map(after.components.map((component) => [component.name, component]));
@@ -60,9 +56,7 @@ export function diffNotices(before: NoticesDocument, after: NoticesDocument): No
 
   const removed: Component[] = [];
   for (const [name, beforeComponent] of beforeMap) {
-    if (!afterMap.has(name)) {
-      removed.push(beforeComponent);
-    }
+    if (!afterMap.has(name)) removed.push(beforeComponent);
   }
 
   return { added, removed, changed, unchanged };

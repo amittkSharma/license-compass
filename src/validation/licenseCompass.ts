@@ -4,7 +4,6 @@ import type { ValidationIssue, ValidationReport } from './types';
 const STANDARD =
   "license-compass's own report format (npm_licenses.json, also written by npm-license-tracker)";
 
-/** The fields every package in the report has, as text. */
 const REQUIRED = ['package name', 'package version', 'licenses', 'dependencyType'] as const;
 
 /**

@@ -13,11 +13,13 @@ export interface Drift {
 const nameOf = (key: string): string => key.slice(0, key.lastIndexOf(':'));
 const versionOf = (key: string): string => key.slice(key.lastIndexOf(':') + 1);
 
-/** Report keys grouped by package name. */
 const byName = (snapshot: LicenseSnapshot): Map<string, string[]> => {
   const names = new Map<string, string[]>();
   for (const key of Object.keys(snapshot)) {
-    names.set(nameOf(key), [...(names.get(nameOf(key)) ?? []), key]);
+    const name = nameOf(key);
+    const keys = names.get(name);
+    if (keys) keys.push(key);
+    else names.set(name, [key]);
   }
   return names;
 };
@@ -35,7 +37,8 @@ export function compareSnapshots(baseline: LicenseSnapshot, current: LicenseSnap
   for (const [name, keys] of after) {
     const old = before.get(name) ?? [];
     if (keys.length === 1 && old.length === 1) {
-      const [from, to] = [old[0], keys[0]];
+      const from = old[0];
+      const to = keys[0];
       if (from !== to || baseline[from] !== current[to]) {
         drift.changed.push({
           name,
@@ -63,7 +66,7 @@ export function compareSnapshots(baseline: LicenseSnapshot, current: LicenseSnap
   }
   for (const [name, keys] of before) {
     const now = after.get(name) ?? [];
-    if (keys.length === 1 && now.length === 1) continue; // compared above
+    if (keys.length === 1 && now.length === 1) continue;
     for (const key of keys) {
       if (!(key in current)) drift.removed.push({ key, licenses: baseline[key] });
     }

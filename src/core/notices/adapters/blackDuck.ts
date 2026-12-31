@@ -1,11 +1,7 @@
-import type { Component, LicenseInfo, NoticesDocument } from '../types';
+import type { Component, NoticesDocument } from '../types';
 
 export interface BlackDuckAdapterOptions {
-  /**
-   * Black Duck's "Notices Report" template isn't a published standard and
-   * varies by report configuration. Override this if your org's export uses
-   * a different section-divider line than the default `===...===`.
-   */
+  /** The line between sections, if the report template uses another than `==========` */
   sectionDelimiter?: RegExp;
 }
 
@@ -15,14 +11,9 @@ const LICENSE_LINE = /^License:\s*(.+)$/im;
 const COPYRIGHT_LINE = /^(copyright\s.+)$/im;
 
 /**
- * Best-effort parser for Black Duck's plain-text "Notices Report" export:
- * component sections bracketed by divider lines, each with a
- * `<name> <version>` header line, a `License: <name>` line, and a body
- * containing the copyright statement(s) and full license text.
- *
- * Tuned to the most commonly seen template. If your org's Black Duck export
- * uses a different layout, pass `sectionDelimiter` or fork this adapter —
- * it's intentionally small and dependency-free.
+ * Reads Black Duck's plain-text Notices Report: sections between divider lines, a header section with
+ * `<name> <version>` and `License: <name>`, then a body with the copyright lines and license text.
+ * The layout is not a published standard; this follows the common template.
  */
 export function parseBlackDuckNotices(
   input: string,
@@ -38,42 +29,32 @@ export function parseBlackDuckNotices(
 
   for (let i = 0; i < parts.length; i += 1) {
     const header = parts[i];
-    if (!header) continue;
-
     const licenseLineMatch = LICENSE_LINE.exec(header);
     if (!licenseLineMatch) continue;
 
-    const nameVersionLine = header.split(/\r?\n/)[0]?.trim() ?? '';
+    const nameVersionLine = header.split(/\r?\n/, 1)[0].trim();
     const headerMatch = NAME_VERSION_LINE.exec(nameVersionLine);
     const name = headerMatch?.[1] ?? nameVersionLine;
     const version = headerMatch?.[2];
-    const licenseName = (licenseLineMatch[1] ?? '').trim();
+    const licenseName = licenseLineMatch[1].trim();
 
     const body = parts[i + 1] ?? '';
-    const copyrightMatch = COPYRIGHT_LINE.exec(body);
-    const copyrightText = copyrightMatch?.[1];
-    // The copyright line lives inside `body` alongside the license text. It's already
-    // surfaced separately as `copyrights` below, so it must be stripped out here —
-    // otherwise it renders twice: once as the copyright notice, once again as part of
-    // the raw license text.
+    const copyrightText = COPYRIGHT_LINE.exec(body)?.[1];
+    // copyright lines are kept out of the license text, and only the first becomes the notice
     const licenseText = body
       .split(/\r?\n/)
       .filter((line) => !COPYRIGHT_LINE.test(line))
       .join('\n')
       .trim();
 
-    const licenses: LicenseInfo[] = [
-      { id: licenseName, name: licenseName, text: licenseText || undefined },
-    ];
-
     components.push({
       name,
       version,
-      licenses,
+      licenses: [{ id: licenseName, name: licenseName, text: licenseText || undefined }],
       copyrights: copyrightText ? [{ text: copyrightText.trim() }] : [],
     });
 
-    i += 1; // the next part was this section's body, already consumed
+    i += 1; // the body
   }
 
   return { source: 'black-duck', components };
