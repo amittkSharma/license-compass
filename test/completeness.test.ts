@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { test } from 'vitest';
@@ -8,6 +8,7 @@ import { IncompleteScanError } from '../src/core/scan-gaps';
 import { IncompleteScanError as ExportedError, run } from '../src/node';
 import { findScanGaps } from '../src/node/completeness';
 import { declaredDependencies } from '../src/node/project';
+import { scanProject } from '../src/node/scan';
 import type { LicenseMap } from '../src/node/scanner';
 import { scanFolder } from '../src/node/scanner';
 import { makeFixture, makePnpmLikeProject, makeTree } from './helpers';
@@ -271,4 +272,19 @@ test("the project's own optional and peer dependencies are direct, and may be ab
     }),
   });
   await assert.rejects(run({ path: broken }), /Not installed:\n\s+- gone/);
+});
+
+test('a version with build metadata (16.14.0+4.13.0) is read, kept by --production, and has a why line', async () => {
+  // the scanner keys it by semver, without the metadata; the completeness check and --production did not
+  const root = makeFixture({ dependencies: { foo: '^1.0.0', '@sc/bar': '2.0.0', meta: '1.0.0' } });
+  const dir = join(root, 'node_modules', 'meta');
+  mkdirSync(dir);
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'meta', version: '1.0.0+build.7', license: 'MIT' }),
+  );
+  const scan = await scanProject(root, { production: true });
+  assert.deepEqual(scan.gaps, []);
+  assert.ok('meta:1.0.0' in scan.report.license.packages);
+  assert.deepEqual(scan.why('meta:1.0.0')?.path, ['fx', 'meta@1.0.0+build.7']);
 });

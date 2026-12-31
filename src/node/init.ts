@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import type { LicenseException } from '../core/exceptions';
-import { checkLicensePolicy, licenseIds, POLICY_PRESETS } from '../core/policy';
+import { checkLicensePolicy, expandPresets, licenseIds, POLICY_PRESETS } from '../core/policy';
 import { CONFIG_FILE, loadConfig } from './config';
 import type { Log, ProjectScanOptions } from './options';
 import { scanOrFail } from './run';
@@ -70,6 +70,17 @@ export async function initConfig(
     throw new Error(`Cannot write ${file} (${err})`);
   }
   log.info(`Wrote ${file}: ${onlyAllow.length} licenses allowed (${onlyAllow.join(', ')})`);
+  // allowing what is in use is the point of init, but a strong copyleft license should be a decision
+  const copyleft = new Set(
+    expandPresets(['@strong-copyleft'], 'init').map((id) => id.toLowerCase()),
+  );
+  const decide = onlyAllow.filter((id) => copyleft.has(id.toLowerCase()));
+  if (decide.length) {
+    const one = decide.length === 1;
+    log.warn(
+      `Note: ${decide.join(', ')} ${one ? 'is a strong copyleft license' : 'are strong copyleft licenses'}, allowed because ${one ? 'a dependency uses it' : 'dependencies use them'} today; remove ${one ? 'it' : 'them'} from onlyAllow unless that is intended`,
+    );
+  }
   if (exceptions.length) {
     log.warn(
       `Check by hand: ${exceptions.length} package(s) have no license the scan could read; each is an exception with a TODO reason: ${exceptions.map((e) => e.package).join(', ')}`,

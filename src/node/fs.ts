@@ -17,6 +17,17 @@ export const readJsonOrUndefined = (file: string): unknown => {
   }
 };
 
+/**
+ * A version as the scanner reports it: semver's, which leaves out build metadata (`16.14.0+4.13.0` in
+ * package.json is `16.14.0`). Every key compared with the scanner's result uses it, so that such a package
+ * is neither counted as unread nor dropped by `--production`.
+ */
+export const scannedVersion = (version: unknown): string => String(version).replace(/\+.*$/, '');
+
+/** `name@version` as the scanner writes it (see `scannedVersion`). */
+export const packageKey = (pkg: { name?: unknown; version?: unknown }): string =>
+  `${pkg.name}@${scannedVersion(pkg.version)}`;
+
 /** Real path (symlinks resolved), or the absolute input when it does not exist. */
 export const realPath = (p: string): string => {
   try {
@@ -130,7 +141,7 @@ export function installedCopies(roots: string[]): Map<string, string[]> {
         : [entry]) {
         const pkg = readPackageJson(dir);
         if (pkg?.name && pkg.version) {
-          const key = `${pkg.name}@${pkg.version}`;
+          const key = packageKey(pkg);
           copies.set(key, [...(copies.get(key) ?? []), dir]);
         }
         folders.push(join(dir, 'node_modules'));

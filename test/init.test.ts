@@ -71,3 +71,13 @@ it('refuses to replace a config, from the CLI with exit code 3', async () => {
     'Error: There is a config already: package.json (licenseCompass). Edit it instead',
   );
 });
+
+it('points out a strong copyleft license it allows', async () => {
+  const root = makeFixture();
+  patchPackage(root, 'baz', { license: 'GPL-2.0' });
+  const { warn, log } = recordingLog();
+  await initConfig({ path: root }, log);
+  expect(warn).toEqual([
+    'Note: GPL-2.0 is a strong copyleft license, allowed because a dependency uses it today; remove it from onlyAllow unless that is intended',
+  ]);
+});

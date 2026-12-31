@@ -1,5 +1,5 @@
 import { type DependencyChain, reportKey } from '../core/model';
-import { realPath, resolveInstalled } from './fs';
+import { realPath, resolveInstalled, scannedVersion } from './fs';
 import type { DeclaredDependency } from './project';
 
 /** The project or one of its workspace members, as the first link of a chain. */
@@ -35,7 +35,7 @@ export function dependencyChains(starts: ChainStart[]): Map<string, DependencyCh
       visited.add(dir);
       const { pkg } = found;
       const chain = [...path, `${pkg.name}@${pkg.version}`];
-      const key = reportKey(String(pkg.name), String(pkg.version));
+      const key = reportKey(String(pkg.name), scannedVersion(pkg.version));
       if (!chains.has(key)) chains.set(key, { path: chain, production });
       const needs = [pkg.dependencies, pkg.optionalDependencies, pkg.peerDependencies];
       for (const next of new Set(needs.flatMap((list) => Object.keys(list ?? {})))) {
