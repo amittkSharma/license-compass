@@ -41,4 +41,26 @@ describe('parseBlackDuckNotices', () => {
     const doc = parseBlackDuckNotices(customInput, { sectionDelimiter: /^\*{10,}\s*$/m });
     expect(doc.components).toHaveLength(2);
   });
+
+  it('keeps every copyright line of a component, not just the first', () => {
+    const doc = parseBlackDuckNotices(
+      [
+        '==========',
+        'zlib-wrapper 2.1.0',
+        'License: MIT License',
+        '==========',
+        'Copyright (c) 2019 First Holder',
+        'Copyright (c) 2021 Second Holder',
+        'Permission is hereby granted, free of charge...',
+        '==========',
+      ].join('\n'),
+    );
+    expect(doc.components[0].copyrights.map((c) => c.text)).toEqual([
+      'Copyright (c) 2019 First Holder',
+      'Copyright (c) 2021 Second Holder',
+    ]);
+    expect(doc.components[0].licenses[0].text).toBe(
+      'Permission is hereby granted, free of charge...',
+    );
+  });
 });

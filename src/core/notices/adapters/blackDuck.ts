@@ -38,11 +38,8 @@ export function parseBlackDuckNotices(
     const version = headerMatch?.[2];
     const licenseName = licenseLineMatch[1].trim();
 
-    const body = parts[i + 1] ?? '';
-    const copyrightText = COPYRIGHT_LINE.exec(body)?.[1];
-    // copyright lines are kept out of the license text, and only the first becomes the notice
-    const licenseText = body
-      .split(/\r?\n/)
+    const lines = (parts[i + 1] ?? '').split(/\r?\n/);
+    const licenseText = lines
       .filter((line) => !COPYRIGHT_LINE.test(line))
       .join('\n')
       .trim();
@@ -51,7 +48,9 @@ export function parseBlackDuckNotices(
       name,
       version,
       licenses: [{ id: licenseName, name: licenseName, text: licenseText || undefined }],
-      copyrights: copyrightText ? [{ text: copyrightText.trim() }] : [],
+      copyrights: lines
+        .filter((line) => COPYRIGHT_LINE.test(line))
+        .map((line) => ({ text: line.trim() })),
     });
 
     i += 1; // the body
