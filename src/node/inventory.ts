@@ -46,17 +46,18 @@ function declaredLocations(projects: Manifest[]): Set<string> {
 }
 
 /**
- * When one version is installed in several places, the scanner reads them concurrently and reports whichever
- * copy came last, so the paths (license file, and the location `direct` is decided by) changed between runs.
- * Each entry now names the same copy every time, see `preferredCopy`. Copies of one version are the same files.
+ * When one version can be reached in several places (nested copies, or one folder through a link), the
+ * scanner reads them concurrently and reports whichever came last, so the paths (license file, and the
+ * location `direct` is decided by) changed between runs. Each entry names the same copy every time, see
+ * `preferredCopy`. Copies of one version are the same files.
  */
 export function withPreferredCopies(result: LicenseMap, copies: Map<string, string[]>): LicenseMap {
   return Object.fromEntries(
     Object.entries(result).map(([key, info]) => {
       const dirs = copies.get(key);
-      if (!info.path || !dirs || dirs.length < 2) return [key, info];
+      if (!info.path || !dirs?.length) return [key, info];
       const to = preferredCopy(dirs);
-      if (realPath(info.path) === realPath(to)) return [key, info];
+      if (info.path === to) return [key, info];
       const file = info.licenseFile;
       const moved = file && file !== NO_LICENSE_FILE ? samePlaceIn(file, info.path, to) : file;
       // ponytail: a copy that differs from its twin (patched by hand) keeps what the scanner read

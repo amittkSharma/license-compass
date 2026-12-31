@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'vitest';
 import { run } from '../src/node';
+import { withPreferredCopies } from '../src/node/inventory';
 import { makeTree } from './helpers';
 
 const MIT_TEXT =
@@ -80,4 +81,28 @@ test('several copies of one version: the same copy is reported on every run (the
     [...picked],
     ['/node_modules/a/node_modules/x/LICENSE /node_modules/y/LICENSE direct'],
   );
+});
+
+test('one known copy reached through a link: the report names the copy, not the link', () => {
+  const root = makeTree({
+    'tools/checker/node_modules/uuid/package.json': { name: 'uuid', version: '3.4.0' },
+  });
+  writeFileSync(join(root, 'tools/checker/node_modules/uuid/LICENSE'), MIT_TEXT);
+  mkdirSync(join(root, 'node_modules'));
+  symlinkSync(join(root, 'tools/checker'), join(root, 'node_modules/checker'));
+  const copy = join(root, 'tools/checker/node_modules/uuid');
+  const viaLink = join(root, 'node_modules/checker/node_modules/uuid');
+  const result = withPreferredCopies(
+    {
+      'uuid@3.4.0': {
+        name: 'uuid',
+        version: '3.4.0',
+        path: viaLink,
+        licenseFile: join(viaLink, 'LICENSE'),
+      },
+    },
+    new Map([['uuid@3.4.0', [copy]]]),
+  );
+  assert.equal(result['uuid@3.4.0'].path, copy);
+  assert.equal(result['uuid@3.4.0'].licenseFile, join(copy, 'LICENSE'));
 });
