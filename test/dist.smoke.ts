@@ -29,6 +29,9 @@ test('both entry points load with import and with require', async () => {
     assert.equal(core.run, undefined, 'run() reads files, so it is not in the browser-safe entry');
     assert.equal(typeof node.run, 'function');
     assert.equal(typeof node.checkLicensePolicy, 'function');
+    for (const name of ['drift', 'writeNotices', 'initConfig', 'checkExceptions']) {
+      assert.equal(typeof node[name], 'function', name);
+    }
   }
 });
 

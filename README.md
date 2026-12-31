@@ -9,6 +9,41 @@ third-party notices you ship, and read SBOMs.
 > [foss-notices-viewer](https://github.com/amittkSharma/foss-notices-viewer). Until its first release,
 > use those packages.
 
+## Start with a policy
+
+```sh
+npx license-compass init     # writes license-compass.json: every license in use today is allowed
+npx license-compass          # from now on, a dependency with any other license fails the run (exit 1)
+```
+
+A package whose license can't be read goes into `exceptions` with a TODO reason, rather than allowing
+`UNKNOWN` for every package.
+
+## Exceptions
+
+Allow a package that breaks the policy, and say why:
+
+```json
+{
+  "onlyAllow": ["@permissive"],
+  "exceptions": [
+    { "package": "some-gpl-tool@2", "reason": "build tool only, never shipped", "expires": "2027-06-30" }
+  ]
+}
+```
+
+`package` is `name`, `name@major` or `name@version`. `reason` is required. After `expires`, the exception allows
+nothing and the run fails, naming it. An exception that allows nothing gets a warning.
+
+## Third-party notices
+
+```sh
+npx license-compass notices --production                     # THIRD_PARTY_NOTICES.txt
+npx license-compass notices --production --out NOTICES.md    # Markdown
+```
+
+Every dependency with its license text and NOTICE file, to ship with your software.
+
 ## Drift
 
 `license-compass drift` compares the dependencies with a baseline file and fails only when a license is new
@@ -55,6 +90,12 @@ Formats: `spdx`, `cyclonedx`, `generate-license-file`, `black-duck` and `license
 
 With several projects (`license-compass apps/web apps/api`), every project is scanned and the exit code is
 the most serious of their results. npm-license-tracker used 1 for all failures.
+
+## Security
+
+Package metadata and SBOM files are untrusted input: license-compass prints them without terminal escapes or
+CI logging commands, never reads a license or NOTICE file that links outside the project, and limits the size
+and nesting of SBOM files. See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## License
 

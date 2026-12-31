@@ -89,6 +89,19 @@ Its tests moved with it, folder for folder: `core/` → `test/core/notices/`, `c
 - New format `license-compass`: the scan's `npm_licenses.json`, so a scan opens in `NoticesViewer`.
   Its tests: `test/core/notices/licenseCompass.test.ts`.
 
+## Security fixtures (phase 5)
+
+| Threat | Where it is handled | Test |
+|---|---|---|
+| `##vso[`, `::` commands and ANSI escapes in package metadata | `printable()` when the report is built (`node/inventory.ts`) | `test/security.test.ts`, `test/safe-text.test.ts` |
+| The same in an SBOM shown by the viewer CLI | `print()` in `cli/support/io.ts` (keeps the CLI's colours); errors in `cli/bin.ts` | `test/cli/commands/list.test.ts` |
+| A `LICENSE` or `NOTICE` that links outside the project | `linksOutside()` (`node/fs.ts`), used by the scan and by `notices` | `test/security.test.ts`, `test/notices.test.ts` |
+| `__proto__`, huge or deeply nested SBOM files | `core/notices/input.ts`, at every way in: format check, parse, validation, CLI read | `test/core/notices/input.test.ts` |
+| A `javascript:` link in an SBOM | `ExternalLink` in `ComponentRow.tsx`; no `dangerouslySetInnerHTML` anywhere | `test/react/components/ComponentRow.test.tsx` |
+| An expired exception | `applyExceptions()` (`core/exceptions.ts`) | `test/exceptions.test.ts` |
+
+The scanner already skips a `LICENSE` that is a link; the check in the scan stays in case the scanner changes.
+
 ## Dependency review (phase 1)
 
 The plan lists 8 runtime dependencies. Two were checked:
