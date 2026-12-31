@@ -23,6 +23,16 @@ version. They are not this project's own work — see provenance below.
   validate signatures, but ajv needs the referenced schema present to compile
   `cyclonedx-bom-1.5.schema.json` at all.
 
+## `cyclonedx-bom-1.6.schema.json`, `cyclonedx-1.6-spdx.schema.json`
+
+- Source: <https://github.com/CycloneDX/specification/tree/1.6/schema>
+- Version: CycloneDX 1.6 (tag `1.6`)
+- License: Apache License 2.0, as for 1.5.
+- `cyclonedx-1.6-spdx.schema.json` is that tag's `spdx.schema.json`. It has the same `$id` as the 1.5 copy but a
+  longer license list, so it is kept as a separate file. The 1.6 schema uses the same `jsf-0.82.schema.json` as 1.5.
+- These two files are byte-for-byte copies; `biome.json` excludes this folder so the formatter leaves them alone.
+  (The 1.5 files were reformatted once before that exclusion; only their whitespace differs from upstream.)
+
 Re-vendor by re-running the `curl` commands against the URLs above (swap the
 branch/tag to move to a newer spec version), then re-run
 `npm run test -- validation`.

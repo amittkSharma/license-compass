@@ -32,6 +32,7 @@ foss-notices-viewer 0.1 into one package; [MIGRATION.md](MIGRATION.md) explains 
 - `init` writes a starting policy that allows every license in use today.
 - `exceptions` allow a package to break the policy, with a required reason and an optional expiry date. An expired
   exception fails the run.
+- `validate` checks CycloneDX 1.6 files against the 1.6 schema. foss-notices-viewer rejected them.
 - `notices` writes the third-party notices file: every dependency's license text and `NOTICE` file.
 - The scan's own report is a format the viewer reads, so a scan opens in `NoticesViewer`.
 - Exit codes tell the failures apart: 1 for a broken rule, 2 for an incomplete scan, 3 for any other error.

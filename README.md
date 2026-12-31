@@ -298,10 +298,10 @@ npx license-compass report sbom.spdx.json -f spdx -o notices.xlsx
 npx license-compass parse sbom.spdx.json -f spdx | jq '.components | length'
 ```
 
-SPDX files are checked against the official SPDX 2.3 JSON Schema and CycloneDX files against the CycloneDX 1.5
-schema. A CycloneDX 1.6 file, which recent tools write by default, can be read, listed and compared, but `validate`
-rejects it; ask your tool for 1.5 output if you need validation. The other formats have no schema, so they are checked against the structure the reader depends on. A valid
-file is not necessarily a correct one: validation won't notice a well-formed but wrong license id.
+SPDX files are checked against the official SPDX 2.3 JSON Schema. CycloneDX files are checked against the official
+schema for the version they declare in `specVersion`: 1.6 against the 1.6 schema, anything older against 1.5. The
+other formats have no schema, so they are checked against the structure the reader depends on. A valid file is not
+necessarily a correct one: validation won't notice a well-formed but wrong license id.
 
 `validate` exits with 1 when it finds an error (or a warning, with `--fail-on warning`), and `diff --fail-on-change`
 when anything changed, so both work as CI checks.

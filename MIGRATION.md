@@ -262,7 +262,7 @@ value is harmless; code that calls `.then()` on the result has to change. The im
 + const report = validateByFormat('spdx', text);
 ```
 
-The move keeps the main entry small: the JSON Schemas weigh about 230 KB, and a page that never validates no longer
+The move keeps the main entry small: the JSON Schemas weigh about 500 KB, and a page that never validates no longer
 loads them.
 
 **A new format,** `license-compass`, reads the `npm_licenses.json` a scan writes. If your TypeScript code switches

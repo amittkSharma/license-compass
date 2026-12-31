@@ -121,12 +121,17 @@ function jsonSyntaxErrorIssue(rawText: string, error: unknown): ValidationIssue 
   };
 }
 
-export interface JsonSchemaValidationOptions {
-  input: string | Record<string, unknown>;
-  format: NoticesSource;
+export interface SchemaChoice {
   standard: string;
   schema: Record<string, unknown>;
   extraSchemas?: Record<string, unknown>[];
+}
+
+export interface JsonSchemaValidationOptions extends SchemaChoice {
+  input: string | Record<string, unknown>;
+  format: NoticesSource;
+  /** Picks the schema once the document is parsed (e.g. by its spec version); the fixed one is used otherwise. */
+  select?: (data: unknown) => SchemaChoice;
 }
 
 /**
@@ -134,7 +139,7 @@ export interface JsonSchemaValidationOptions {
  * a single pass (not just the first) with a line/column and a concrete fix suggestion for each.
  */
 export function validateJsonAgainstSchema(options: JsonSchemaValidationOptions): ValidationReport {
-  const { input, format, standard, schema, extraSchemas = [] } = options;
+  const { input, format, select } = options;
 
   let data: unknown;
   let pointers: Pointers = {};
@@ -146,12 +151,13 @@ export function validateJsonAgainstSchema(options: JsonSchemaValidationOptions):
       pointers = parsed.pointers;
     } catch (error) {
       const issue = jsonSyntaxErrorIssue(input, error);
-      return { valid: false, format, standard, issueCount: 1, issues: [issue] };
+      return { valid: false, format, standard: options.standard, issueCount: 1, issues: [issue] };
     }
   } else {
     data = input;
   }
 
+  const { standard, schema, extraSchemas = [] } = select?.(data) ?? options;
   const validate = getCompiledValidator(schema, extraSchemas);
   const valid = Boolean(validate(data));
   const issues = valid ? [] : buildIssues(validate.errors, pointers);
