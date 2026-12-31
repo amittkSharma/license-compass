@@ -23,6 +23,27 @@ npx license-compass drift --update-baseline   # accept the changes
 `--fail-on-change` fails on any change instead. license-compliance-gate's `.compliance/baseline.json` is read
 with `--baseline`.
 
+## Viewing notices
+
+Read an SBOM or a scan report from the command line:
+
+```sh
+npx license-compass list npm_licenses.json -f license-compass
+npx license-compass validate bom.json -f cyclonedx
+npx license-compass report sbom.spdx.json -f spdx -o notices.xlsx
+```
+
+Or show it in a React app (React 18 or newer):
+
+```tsx
+import { NoticesViewer } from 'license-compass/react';
+import 'license-compass/styles.css';
+
+<NoticesViewer adapter="license-compass" document={jsonText} />;
+```
+
+Formats: `spdx`, `cyclonedx`, `generate-license-file`, `black-duck` and `license-compass` (a scan's `npm_licenses.json`).
+
 ## Exit codes
 
 | Code | Meaning |

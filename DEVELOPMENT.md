@@ -4,7 +4,7 @@
 npm ci
 npm run lint
 npm run typecheck
-npm test               # unit tests and the golden tests
+npm test               # unit, golden and React (jsdom) tests
 npm run check:package  # build, then check the package shape with publint
 npm run test:dist      # build, then load dist/ the way a dependent project would
 ```
@@ -19,10 +19,14 @@ The code is in four layers. Each imports only from the layers below it:
 |---|---|---|
 | `src/cli` | Command-line parsing, exit codes, printing errors | everything below |
 | `src/node` | Everything that touches the file system: scanning, config files, writing the output | `report`, `core` |
-| `src/report` | The CSV, HTML, JUnit and Markdown renderers (strings in, strings out) | `core` |
-| `src/core` | The report model, the license policy, the summary | nothing, not even `node:*` |
+| `src/react` | `NoticesViewer` and its parts | `validation`, `report`, `core` |
+| `src/report` | The CSV, HTML, JUnit and Markdown renderers (strings in, strings out), the Excel and JSON exports | `core` |
+| `src/validation` | Checks a notices file (SPDX, CycloneDX, the scan report) against its schema, with line numbers | `core` |
+| `src/core` | The report model, the license policy, the summary; `core/notices` reads SBOMs and scan reports | nothing, not even `node:*` |
 
 `license-compass` (from `src/index.ts`) exports `core` only, so it works in a browser.
+`license-compass/validation`, `/report`, `/react` and `/styles.css` are browser-safe too. The React hook
+loads `license-compass/validation` with `import()`, so the schemas are fetched only when a file is checked.
 `license-compass/node` adds `run()` and `scanProject()`. The library never writes to the console itself.
 `run()` takes a `Log` (`console` by default) for its summary and warnings.
 
@@ -67,8 +71,23 @@ npm run test:golden:update
 | `adapter.test.ts` (5) | Covered by `buildReport` / `normalizeLicenses` in `test/units.test.ts` |
 | `report.test.ts`: dependency chains | `test/chains.test.ts` (the `why:` line) |
 | `report.test.ts`: per-repo reports in one file | Not ported: each project gets its own reports; one combined file waits for a user asking |
-| `report.test.ts`: SARIF, Excel | Not ported: SARIF is after 1.0, Excel comes with the viewer (phase 4) |
+| `report.test.ts`: SARIF, Excel | SARIF is after 1.0; the viewer's Excel export covers notices (`test/report/excel.test.ts`) |
 | `lockfile.test.ts` (7) | Not ported: the lockfile mode is dropped (lockfiles miss licenses) |
+
+## Code from foss-notices-viewer
+
+Its tests moved with it, folder for folder: `core/` → `test/core/notices/`, `cli/`, `export/` → `test/report/`,
+`react/`, `validation/`; fixtures are in `test/fixtures/notices/`. What changed on the way:
+
+- The Excel files are written by `src/report/xlsx.ts` (about 80 lines on fflate) instead of exceljs, whose
+  `unzipper` dependency had a high-severity advisory. exceljs is still a dev dependency: the tests read the
+  workbooks back with it.
+- `validateByFormat` moved from `core` to `validation` and is synchronous; `core` no longer pulls in ajv.
+- The CLI commands (`validate`, `parse`, `list`, `report`, `diff`) are subcommands of `license-compass`. A word
+  that is not a command is read as a folder to scan. Every error exits 3; a failed `validate` or
+  `diff --fail-on-change` exits 1.
+- New format `license-compass`: the scan's `npm_licenses.json`, so a scan opens in `NoticesViewer`.
+  Its tests: `test/core/notices/licenseCompass.test.ts`.
 
 ## Dependency review (phase 1)
 
@@ -79,5 +98,5 @@ The plan lists 8 runtime dependencies. Two were checked:
 | `ajv-formats` | The `date-time` (18 uses) and `uri` (1 use) formats in the vendored CycloneDX schemas | **Drop** when the viewer code moves in (phase 4): register the two formats with `ajv.addFormat`, the way `iri-reference` and `idn-email` already are |
 | `json-source-map` | Line and column of a schema error in the validated file | **Keep for now.** Last release 2022, no dependencies, small. Writing a position-tracking JSON parser is more risk than it removes. Revisit if it ever needs a fix |
 
-Result: 7 runtime dependencies (commander, csv-stringify, fflate, license-checker-rseidelsohn, ajv,
-json-source-map, exceljs), with React as an optional peer dependency.
+Result after phase 4: 6 runtime dependencies (commander, csv-stringify, fflate, license-checker-rseidelsohn,
+ajv, json-source-map), with React as an optional peer dependency. exceljs was dropped too (see above).
