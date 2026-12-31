@@ -73,7 +73,10 @@
   "main": "./dist/index.cjs",
   "types": "./dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "MIGRATION.md",
+    "CHANGELOG.md",
+    "SECURITY.md"
   ],
   "scripts": {
     "build": "tsup",
@@ -83,7 +86,8 @@
     "test": "vitest run --project unit --project react",
     "test:golden:update": "vitest run --project unit test/golden --update",
     "check:package": "npm run build && publint --strict",
-    "test:dist": "npm run build && vitest run --project dist"
+    "test:dist": "npm run build && vitest run --project dist",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run check:package && npm run test:dist"
   },
   "keywords": [
     "license",
@@ -140,5 +144,8 @@
     "react-dom": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "tag": "next"
   }
 }
