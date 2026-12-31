@@ -29,23 +29,25 @@ function reportFormatFor(outPath: string, override?: ReportFormat): ReportFormat
 export function registerReportCommand(program: Command): void {
   const command = program
     .command('report <file>')
-    .summary("export a notices file's components to an Excel or JSON report")
+    .summary('Export the packages of an SBOM or notices file to Excel or JSON')
     .description(
-      'The terminal equivalent of <ExportButton>: the same flat rows (name, version, ' +
-        'license, risk, author, purl), written straight to disk instead of triggering a ' +
-        'browser download.',
+      'Export the packages of an SBOM or notices file to Excel or JSON: one row each, with name, ' +
+        'version, license, risk, author and package URL. The same file as the Export button of the viewer.',
     );
   addFormatOption(command);
   command
-    .requiredOption('-o, --out <path>', 'output file path (e.g. notices.xlsx, notices.json)')
+    .requiredOption('-o, --out <path>', 'The file to write, such as notices.xlsx or notices.json')
     .addOption(
       new Option(
         '--as <format>',
-        "report format (default: inferred from --out's extension)",
+        'The format, if the file name does not end in .xlsx or .json',
       ).choices(['xlsx', 'json'] satisfies ReportFormat[]),
     )
-    .option('--risk-map <path>', 'JSON file of {"License-Id": "risk-tier"} overrides')
-    .option('--sheet-name <name>', 'worksheet name for xlsx reports (default: "Notices")')
+    .option(
+      '--risk-map <path>',
+      'A JSON file that moves licenses to another risk tier: {"License-Id": "copyleft"}',
+    )
+    .option('--sheet-name <name>', 'The worksheet name in an Excel file (default: "Notices")')
     .action(async (file: string, options: ReportOptions) => {
       const { document } = loadDocument(file, options.format, {
         sectionDelimiter: options.sectionDelimiter,

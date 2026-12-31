@@ -18,13 +18,13 @@ import { readInputFile } from './io';
 export function addFormatOption(command: Command): Command {
   return command
     .addOption(
-      new Option('-f, --format <format>', 'notices file format')
+      new Option('-f, --format <format>', 'The format of the file')
         .choices(FORMAT_IDS)
         .makeOptionMandatory(),
     )
     .option(
       '--section-delimiter <pattern>',
-      'override the Black Duck section-divider regex, e.g. "^-{10,}$" (black-duck only)',
+      'For Black Duck files: the regular expression of the line between two packages, such as "^-{10,}$"',
     );
 }
 

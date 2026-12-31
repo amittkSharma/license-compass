@@ -49,20 +49,20 @@ function exitCodeFor(report: ValidationReport, failOn: ValidateOptions['failOn']
 export function registerValidateCommand(program: Command): void {
   const command = program
     .command('validate <file>')
-    .summary("check a notices file against its format's schema/structural rules")
+    .summary('Check an SBOM or notices file against its format')
     .description(
-      'Validates a notices file the same way <NoticesViewer adapter> does: SPDX/CycloneDX ' +
-        'against their official JSON Schemas, generate-license-file/Black Duck against this ' +
-        "package's own structural rules (no official schema exists for either).",
+      'Check an SBOM or notices file against its format, and list every problem with its line number. ' +
+        'SPDX and CycloneDX files are checked against their official JSON Schemas; the other formats, ' +
+        'which have no schema, against the rules the reader relies on.',
     );
   addFormatOption(command);
   command
     .addOption(
-      new Option('--fail-on <level>', 'what should make the process exit non-zero')
+      new Option('--fail-on <level>', 'What makes the command exit with 1')
         .choices(['error', 'warning', 'never'])
         .default('error'),
     )
-    .option('--json', 'print the full ValidationReport as JSON instead of a human summary')
+    .option('--json', 'Print the full result as JSON')
     .action(async (file: string, options: ValidateOptions) => {
       const raw = readInputFile(file);
       const shapeError = checkFormatMatch(options.format, raw);

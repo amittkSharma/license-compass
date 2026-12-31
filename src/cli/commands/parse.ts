@@ -12,15 +12,14 @@ interface ParseOptions {
 export function registerParseCommand(program: Command): void {
   const command = program
     .command('parse <file>')
-    .summary('parse a notices file into the normalized NoticesDocument model, as JSON')
+    .summary('Read an SBOM or notices file and print it as JSON')
     .description(
-      'Runs the same adapter <NoticesViewer document> would receive already-parsed — useful ' +
-        'for piping into jq, feeding a custom script, or inspecting exactly what one of the ' +
-        'four adapters extracted from a file.',
+      'Read an SBOM or notices file and print what was read from it as JSON, in the same shape for ' +
+        'every format: handy for jq, for a script of your own, or to see exactly what the reader found.',
     );
   addFormatOption(command);
   command
-    .option('-o, --out <path>', 'write to a file instead of stdout')
+    .option('-o, --out <path>', 'Write to this file instead of the terminal')
     .action((file: string, options: ParseOptions) => {
       const { document } = loadDocument(file, options.format, {
         sectionDelimiter: options.sectionDelimiter,

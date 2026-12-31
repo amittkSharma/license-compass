@@ -23,33 +23,32 @@ function componentLine(name: string, version: string | undefined): string {
 export function registerDiffCommand(program: Command): void {
   program
     .command('diff <before> <after>')
-    .summary('compare two notices files — added, removed, and changed components')
+    .summary('Compare two SBOM or notices files: what was added, removed or changed')
     .description(
-      'The terminal equivalent of <DiffView>: same core/diff.ts comparison by component name, ' +
-        'useful for release-over-release compliance review (did a version bump also change a ' +
-        'declared license?) or as a CI gate with --fail-on-change.',
+      'Compare two SBOM or notices files, say of two releases: which packages were added, removed or ' +
+        'changed, and whether a new version also brought a new license. With --fail-on-change it is a check for CI.',
     )
     .addOption(
-      new Option('-f, --format <format>', 'format for both files')
+      new Option('-f, --format <format>', 'The format of both files')
         .choices(FORMAT_IDS)
         .conflicts(['beforeFormat', 'afterFormat']),
     )
     .addOption(
-      new Option('--before-format <format>', 'format for <before>, if it differs').choices(
+      new Option('--before-format <format>', 'The format of <before>, if they differ').choices(
         FORMAT_IDS,
       ),
     )
     .addOption(
-      new Option('--after-format <format>', 'format for <after>, if it differs').choices(
+      new Option('--after-format <format>', 'The format of <after>, if they differ').choices(
         FORMAT_IDS,
       ),
     )
     .option(
       '--section-delimiter <pattern>',
-      'override the Black Duck section-divider regex (black-duck only)',
+      'For Black Duck files: the regular expression of the line between two packages',
     )
-    .option('--json', 'print the full NoticesDiff as JSON instead of a human summary')
-    .option('--fail-on-change', 'exit 1 if anything was added, removed, or changed')
+    .option('--json', 'Print the full comparison as JSON')
+    .option('--fail-on-change', 'Exit with 1 if anything was added, removed or changed')
     .action((before: string, after: string, options: DiffOptions) => {
       const beforeFormat = options.format ?? options.beforeFormat;
       const afterFormat = options.format ?? options.afterFormat;

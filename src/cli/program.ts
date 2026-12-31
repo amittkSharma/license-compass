@@ -122,7 +122,9 @@ Exit codes:
 export function buildProgram(version: string, actions: Actions): Command {
   const program = new Command()
     .name('license-compass')
-    .description('Write a license report for every dependency of a project (npm, Yarn and pnpm).')
+    .description(
+      'Report the licenses of every dependency of a project (npm, Yarn and pnpm), check them against your policy, and write the notices you ship. The commands below also read SBOM files.',
+    )
     .version(version)
     .enablePositionalOptions() // so an option after "drift" is the subcommand's
     .option(
@@ -213,7 +215,7 @@ export function buildProgram(version: string, actions: Actions): Command {
     await actions.init(folder, options);
   });
 
-  // SBOM and notices files (SPDX, CycloneDX, Black Duck, generate-license-file)
+  // SBOM and notices files (SPDX, CycloneDX, Black Duck, generate-license-file, a scan's JSON)
   registerValidateCommand(program);
   registerParseCommand(program);
   registerListCommand(program);

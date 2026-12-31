@@ -83,32 +83,37 @@ function printSummary(document: NoticesDocument, riskMap?: Record<string, RiskTi
 export function registerListCommand(program: Command): void {
   const command = program
     .command('list <file>')
-    .summary("print a searchable, groupable table of a notices file's components")
+    .summary('Show the packages of an SBOM or notices file as a table')
     .description(
-      "The terminal equivalent of <NoticesViewer>'s list: same search/group/sort/risk-filter " +
-        "logic (core/query.ts's queryNotices), rendered as a plain-text table instead of HTML. " +
-        'Shows every matching row by default — pass --page/--page-size to paginate instead.',
+      'Show the packages of an SBOM or notices file as a table, with their licenses and risk. ' +
+        'Search, group, sort and filter them as in the viewer. Every match is shown unless --page is given.',
     );
   addFormatOption(command);
   command
-    .option('-s, --search <text>', 'filter by name, version, author, purl, or license id')
+    .option(
+      '-s, --search <text>',
+      'Only packages whose name, version, author, package URL or license contains this text',
+    )
     .addOption(
-      new Option('-g, --group-by <mode>', 'group rows')
+      new Option('-g, --group-by <mode>', 'Group the rows')
         .choices(['none', 'license', 'risk'])
         .default('none'),
     )
     .addOption(
-      new Option('-r, --risk <tier>', 'show only components at this risk tier')
+      new Option('-r, --risk <tier>', 'Only packages at this risk tier')
         .choices(['all', 'permissive', 'weak-copyleft', 'copyleft', 'proprietary', 'unknown'])
         .default('all'),
     )
     .addOption(
-      new Option('--sort-by <field>', 'sort order').choices(['name', 'license']).default('name'),
+      new Option('--sort-by <field>', 'Sort by').choices(['name', 'license']).default('name'),
     )
-    .option('--risk-map <path>', 'JSON file of {"License-Id": "risk-tier"} overrides')
-    .option('--page <n>', '1-indexed page to show (default: show everything)')
-    .option('--page-size <n>', `rows per page (default: ${DEFAULT_PAGE_SIZE} once --page is set)`)
-    .option('--json', 'print the matching rows as JSON instead of a table')
+    .option(
+      '--risk-map <path>',
+      'A JSON file that moves licenses to another risk tier: {"License-Id": "copyleft"}',
+    )
+    .option('--page <n>', 'Show this page only, counting from 1 (default: every row)')
+    .option('--page-size <n>', `Rows per page (default: ${DEFAULT_PAGE_SIZE} once --page is given)`)
+    .option('--json', 'Print the matching rows as JSON')
     .action((file: string, options: ListOptions) => {
       const { document } = loadDocument(file, options.format, {
         sectionDelimiter: options.sectionDelimiter,
