@@ -78,3 +78,31 @@ test('the compiled CLI exits 3 when the project cannot be read', async () => {
     },
   );
 });
+
+test('the compiled CLI validates a file, loading the validator from its own entry', async () => {
+  const { stdout } = await cli(
+    'validate',
+    'test/fixtures/notices/cyclonedx-1.6-sample.json',
+    '-f',
+    'cyclonedx',
+  );
+  assert.match(stdout, /CycloneDX 1\.6 JSON Schema/);
+  assert.match(stdout, /valid/);
+});
+
+test('the published tarball holds the build and the docs, nothing else', async () => {
+  const { stdout } = await exec('npm', ['pack', '--dry-run', '--json', '--ignore-scripts']);
+  const files: string[] = JSON.parse(stdout)[0].files.map((f: { path: string }) => f.path);
+  const allowed =
+    /^(dist\/[\w.-]+\.(js|cjs|d\.ts|d\.cts|css)|package\.json|README\.md|LICENSE|CHANGELOG\.md|MIGRATION\.md|SECURITY\.md)$/;
+  assert.deepEqual(
+    files.filter((file) => !allowed.test(file)),
+    [],
+  );
+  // the JSON Schemas are about 500 KB: only the validation entry may carry them
+  const withSchemas = files.filter(
+    (file) =>
+      file.startsWith('dist/') && readFileSync(file, 'utf8').includes('bom-1.6.schema.json'),
+  );
+  assert.deepEqual(withSchemas.sort(), ['dist/validation.cjs', 'dist/validation.js']);
+});

@@ -164,6 +164,12 @@ Releases are published by the maintainer. Until 1.0, every release is a beta on 
 caveat: npm points `latest` at the very first version of a package, whatever its tag. Check with
 `npm view license-compass dist-tags` after the first publish; from the second release on, betas stay on `next`.
 
+The package holds the build in `dist/`, the README, the license, and the changelog, migration and security notes.
+`files` in `package.json` is the list of what goes in: anything not named there, such as `src/`, the tests or a stray
+`.env`, stays out. There is no `.npmignore`, because npm ignores one at the root when `files` is set. Source maps are
+not built. `test/dist.smoke.ts` packs the package and fails if anything else gets in, or if the JSON Schemas end up
+in any entry but `validation`. To see the list yourself, run `npm pack --dry-run`.
+
 1. Update `CHANGELOG.md`: give the entries a heading with the new version and the date.
 2. Set the version: `npm version 0.1.0-beta.0 --no-git-tag-version`.
 3. Commit, tag (`git tag v0.1.0-beta.0`) and push both.

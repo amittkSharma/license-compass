@@ -1,7 +1,6 @@
 import { type Command, Option } from 'commander';
 import { checkFormatMatch, type NoticesFileFormat } from '../../core/notices/pipeline';
 import { printableJson } from '../../core/safe-text';
-import { validateByFormat } from '../../validation/byFormat';
 import type { ValidationIssue, ValidationReport } from '../../validation/types';
 import { color } from '../support/color';
 import { CliError } from '../support/errors';
@@ -68,6 +67,8 @@ export function registerValidateCommand(program: Command): void {
       const shapeError = checkFormatMatch(options.format, raw);
       if (shapeError) throw new CliError(shapeError);
 
+      // by package name and on demand: the schemas stay in one file, and other commands never load them
+      const { validateByFormat } = await import('license-compass/validation');
       const report = await validateByFormat(options.format, raw, {
         sectionDelimiter: parseSectionDelimiter(options.sectionDelimiter),
       });

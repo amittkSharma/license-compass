@@ -3,7 +3,7 @@ import { defineConfig } from 'tsup';
 
 /**
  * Imported by name from the other entries, so it stays a real import: CommonJS output has no code
- * splitting, and a relative import would copy validation's ~230 KB of JSON Schemas into every entry.
+ * splitting, and a relative import would copy validation's ~500 KB of JSON Schemas into every entry.
  */
 const external = ['react', 'react-dom', 'license-compass/validation'];
 
