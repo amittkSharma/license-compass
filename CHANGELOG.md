@@ -13,6 +13,11 @@ foss-notices-viewer 0.1 into one package; [MIGRATION.md](MIGRATION.md) explains 
 - The scanner for npm, Yarn (classic, Berry and Plug'n'Play) and pnpm, including monorepos and `--production`.
 - The JSON, CSV, HTML, Markdown and JUnit reports, with the same file and folder names.
 - `failOn` and `onlyAllow` with license expressions and presets, the configuration file and clarifications.
+- Faster scans: each `package.json` is read once per run. A 3,270-package Yarn monorepo that took 9 s with
+  npm-license-tracker 4.1.5 takes 5 s.
+- Fixed: a package reachable through a symlink (a workspace member linked into `node_modules`) is reported under the
+  same folder on every run.
+- The HTML report's footer names license-compass.
 
 ### From license-compliance-gate
 
@@ -26,6 +31,8 @@ foss-notices-viewer 0.1 into one package; [MIGRATION.md](MIGRATION.md) explains 
 - The readers and validators for SPDX, CycloneDX, generate-license-file and Black Duck files.
 - The `validate`, `parse`, `list`, `report` and `diff` commands.
 - The React viewer and its components, in `license-compass/react`.
+- Fixed: a license guessed from its text no longer reads LGPL, AGPL or MPL-2.0 as GPL.
+- Fixed: a Black Duck section keeps every copyright line, not only the first.
 
 ### New
 
