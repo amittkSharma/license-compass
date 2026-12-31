@@ -101,6 +101,21 @@ export interface PackageJson {
 export const readPackageJson = (dir: string): PackageJson | undefined =>
   (readJsonOrUndefined(join(dir, 'package.json')) as PackageJson | null | undefined) ?? undefined;
 
+export type ManifestReader = (dir: string) => PackageJson | undefined;
+
+/**
+ * {@link readPackageJson} that remembers every answer, misses included. Resolving a name probes each parent's
+ * node_modules, so one scan reads the same few thousand files many times over. Use one per scan: node_modules
+ * is not expected to change while it runs.
+ */
+export function cachedManifests(): ManifestReader {
+  const seen = new Map<string, PackageJson | undefined>();
+  return (dir) => {
+    if (!seen.has(dir)) seen.set(dir, readPackageJson(dir));
+    return seen.get(dir);
+  };
+}
+
 /**
  * Finds `name` the way Node resolves it from `fromDir`: `<dir>/node_modules/<name>` for `fromDir` and
  * each parent. Works for flat npm trees and for symlinked layouts such as pnpm's.
@@ -108,10 +123,11 @@ export const readPackageJson = (dir: string): PackageJson | undefined =>
 export function resolveInstalled(
   fromDir: string,
   name: string,
+  read: ManifestReader = readPackageJson,
 ): { dir: string; pkg: PackageJson } | undefined {
   for (let dir = fromDir; ; dir = dirname(dir)) {
     const candidate = join(dir, 'node_modules', name);
-    const pkg = readPackageJson(candidate);
+    const pkg = read(candidate);
     if (pkg) return { dir: candidate, pkg };
     if (dirname(dir) === dir) return undefined;
   }
@@ -121,7 +137,10 @@ export function resolveInstalled(
  * Every installed copy of each package: `name@version` -> folders, from the `node_modules` of each of
  * `roots` down through nested `node_modules`. Symlinks are not followed (pnpm's store, workspace links).
  */
-export function installedCopies(roots: string[]): Map<string, string[]> {
+export function installedCopies(
+  roots: string[],
+  read: ManifestReader = readPackageJson,
+): Map<string, string[]> {
   const copies = new Map<string, string[]>();
   // the roots as given, so reported paths keep the user's form (no symlink is followed below them)
   const folders = roots.map((r) => join(resolve(r), 'node_modules'));
@@ -139,10 +158,12 @@ export function installedCopies(roots: string[]): Map<string, string[]> {
       for (const dir of entry.slice(entry.lastIndexOf(sep) + 1).startsWith('@')
         ? dirsIn(entry)
         : [entry]) {
-        const pkg = readPackageJson(dir);
+        const pkg = read(dir);
         if (pkg?.name && pkg.version) {
           const key = packageKey(pkg);
-          copies.set(key, [...(copies.get(key) ?? []), dir]);
+          const dirs = copies.get(key);
+          if (dirs) dirs.push(dir);
+          else copies.set(key, [dir]);
         }
         folders.push(join(dir, 'node_modules'));
       }

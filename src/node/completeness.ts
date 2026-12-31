@@ -1,11 +1,19 @@
 import type { ScanGap } from '../core/scan-gaps';
-import { type PackageJson, packageKey, readPackageJson, realPath, resolveInstalled } from './fs';
+import {
+  type ManifestReader,
+  type PackageJson,
+  packageKey,
+  readPackageJson,
+  realPath,
+  resolveInstalled,
+} from './fs';
 import type { DeclaredDependency } from './project';
 import type { LicenseMap, ScanFilters } from './scanner';
 
 type Options = ScanFilters & {
   /** The project's workspace members: their dependencies are checked like the project's own */
   members?: Manifest[];
+  read?: ManifestReader;
 };
 
 /** A folder of the project's own code (the project or a workspace member) and what it declares. */
@@ -40,6 +48,7 @@ export function findScanGaps(
   // the scanner keys its result by `name@version`: copies of one version installed in several places
   // (nested node_modules) are a single entry, so identity, not location, says whether a package was read
   const scannedKeys = new Set(Object.keys(scanned));
+  const read = options.read ?? readPackageJson;
   const isExcluded = (pkg: PackageJson): boolean => isExcludedPackage(pkg, options);
   const projects: Manifest[] = [
     { dir: root, label: 'package.json', declared },
@@ -83,7 +92,7 @@ export function findScanGaps(
   for (const project of projects) {
     for (const d of project.declared) {
       if (options.production && d.type === 'devDependency') continue;
-      const found = resolveInstalled(project.dir, d.name);
+      const found = resolveInstalled(project.dir, d.name, read);
       // an optional or peer dependency may be absent (another platform's binary, a peer nobody installed)
       if (!found && (d.type === 'optionalDependency' || d.type === 'peerDependency')) continue;
       check(found, d.name, project.label);
@@ -95,7 +104,7 @@ export function findScanGaps(
   // what every one of those packages needs to run (optional dependencies may legitimately be absent)
   for (let i = 0; i < queue.length; i++) {
     const { dir, label } = queue[i];
-    const pkg = readPackageJson(dir);
+    const pkg = read(dir);
     // Packages such as esbuild list their platform binaries ONLY under `optionalDependencies`, so both
     // lists are read. An optional dependency may be absent (the binary for another platform), but when it
     // IS installed (the one for this platform) it belongs in the report like any other package.
@@ -108,7 +117,7 @@ export function findScanGaps(
       ...Object.keys(optional),
       ...Object.keys(peers),
     ])) {
-      const found = resolveInstalled(dir, name);
+      const found = resolveInstalled(dir, name, read);
       if (!found && (name in optional || name in peers)) continue;
       check(found, name, label);
     }
@@ -121,12 +130,15 @@ export function findScanGaps(
  * declare outside devDependencies, then whatever those need (dependencies, optional dependencies, and
  * peer dependencies that are installed), each resolved from where it is installed, as Node resolves it.
  */
-export function productionPackages(projects: Manifest[]): Set<string> {
+export function productionPackages(
+  projects: Manifest[],
+  read: ManifestReader = readPackageJson,
+): Set<string> {
   const keys = new Set<string>();
   const visited = new Set<string>();
   const queue: string[] = [];
   const visit = (from: string, name: string) => {
-    const found = resolveInstalled(from, name);
+    const found = resolveInstalled(from, name, read);
     if (!found) return; // a missing one is a gap, reported by findScanGaps
     keys.add(packageKey(found.pkg));
     const real = realPath(found.dir);
@@ -140,7 +152,7 @@ export function productionPackages(projects: Manifest[]): Set<string> {
   }
   while (queue.length) {
     const dir = queue.pop() as string;
-    const pkg = readPackageJson(dir);
+    const pkg = read(dir);
     const needs = [pkg?.dependencies, pkg?.optionalDependencies, pkg?.peerDependencies];
     for (const name of new Set(needs.flatMap((list) => Object.keys(list ?? {})))) visit(dir, name);
   }

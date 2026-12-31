@@ -1,5 +1,11 @@
 import { type DependencyChain, reportKey } from '../core/model';
-import { realPath, resolveInstalled, scannedVersion } from './fs';
+import {
+  type ManifestReader,
+  readPackageJson,
+  realPath,
+  resolveInstalled,
+  scannedVersion,
+} from './fs';
 import type { DeclaredDependency } from './project';
 
 /** The project or one of its workspace members, as the first link of a chain. */
@@ -15,7 +21,10 @@ export interface ChainStart {
  * hoisted package is reached through the package that needs it. A package that production code can load
  * gets a production chain even when a shorter one runs through a devDependency.
  */
-export function dependencyChains(starts: ChainStart[]): Map<string, DependencyChain> {
+export function dependencyChains(
+  starts: ChainStart[],
+  read: ManifestReader = readPackageJson,
+): Map<string, DependencyChain> {
   const chains = new Map<string, DependencyChain>();
   const visited = new Set<string>();
 
@@ -28,7 +37,7 @@ export function dependencyChains(starts: ChainStart[]): Map<string, DependencyCh
     // breadth first, so the first chain found to a package is a shortest one
     for (let i = 0; i < queue.length; i++) {
       const { from, name, path } = queue[i];
-      const found = resolveInstalled(from, name);
+      const found = resolveInstalled(from, name, read);
       if (!found) continue; // not installed: the completeness check reports it
       const dir = realPath(found.dir);
       if (visited.has(dir)) continue;

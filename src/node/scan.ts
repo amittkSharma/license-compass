@@ -7,7 +7,13 @@ import { dependencyChains } from './chains';
 import { readClarificationKeys, unusedClarifications } from './clarifications';
 import { findScanGaps, type Manifest, productionPackages } from './completeness';
 import { completeScan, type ScanDirectory } from './completion';
-import { installedCopies, linksOutside, readPackageJson, realPath } from './fs';
+import {
+  cachedManifests,
+  installedCopies,
+  linksOutside,
+  type ManifestReader,
+  realPath,
+} from './fs';
 import { buildReport, NO_LICENSE_FILE, withPreferredCopies } from './inventory';
 import { detectPackageManager } from './package-manager';
 import { scanPnp } from './pnp';
@@ -68,11 +74,12 @@ export async function scanProject(path: string, options: ScanOptions = {}): Prom
   }));
   // each package folder is scanned whole: production is worked out here, from every workspace member
   const scanDirectory: ScanDirectory = (dir) => scanFolder(dir, { ...options, production: false });
+  const read = cachedManifests();
 
   const { result, gaps, installed } =
     packageManager.layout === 'pnp'
       ? await scanPnp(path, project.declared, options, scanDirectory)
-      : await scanNodeModules(path, project.declared, members, options, scanDirectory);
+      : await scanNodeModules(path, project.declared, members, options, scanDirectory, read);
 
   const report = buildReport({
     path,
@@ -87,10 +94,13 @@ export async function scanProject(path: string, options: ScanOptions = {}): Prom
   const why = (key: string): DependencyChain | undefined => {
     // ponytail: no chains for Plug'n'Play yet (its packages live in zip archives); read .pnp.cjs if asked
     if (packageManager.layout === 'pnp') return undefined;
-    chains ??= dependencyChains([
-      { name: project.name, dir: path, declared: project.declared },
-      ...members.map((m) => ({ ...m, name: readPackageJson(m.dir)?.name ?? m.label })),
-    ]);
+    chains ??= dependencyChains(
+      [
+        { name: project.name, dir: path, declared: project.declared },
+        ...members.map((m) => ({ ...m, name: read(m.dir)?.name ?? m.label })),
+      ],
+      read,
+    );
     return chains.get(key);
   };
   return {
@@ -133,8 +143,9 @@ async function scanNodeModules(
   members: Manifest[],
   options: ScanOptions,
   scanDirectory: ScanDirectory,
+  read: ManifestReader,
 ): Promise<Scanned> {
-  const filters = { ...options, members };
+  const filters = { ...options, members, read };
   const complete = await completeScan(
     path,
     declared,
@@ -146,13 +157,13 @@ async function scanNodeModules(
   const own = new Set([path, ...members.map((m) => m.dir)].map(realPath));
   const needed =
     options.production &&
-    productionPackages([{ dir: path, label: 'package.json', declared }, ...members]);
+    productionPackages([{ dir: path, label: 'package.json', declared }, ...members], read);
   const dependencies = Object.fromEntries(
     Object.entries(complete).filter(
       ([key, info]) => !(info.path && own.has(realPath(info.path))) && (!needed || needed.has(key)),
     ),
   );
-  const copies = installedCopies([path, ...members.map((m) => m.dir)]);
+  const copies = installedCopies([path, ...members.map((m) => m.dir)], read);
   const result = withPreferredCopies(dependencies, copies);
   return {
     result,
