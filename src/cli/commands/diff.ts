@@ -56,14 +56,10 @@ export function registerDiffCommand(program: Command): void {
         throw new CliError('specify --format, or both --before-format and --after-format');
       }
 
-      const beforeDoc = loadDocument(before, beforeFormat, {
-        sectionDelimiter: options.sectionDelimiter,
-      }).document;
-      const afterDoc = loadDocument(after, afterFormat, {
-        sectionDelimiter: options.sectionDelimiter,
-      }).document;
-
-      const diff = diffNotices(beforeDoc, afterDoc);
+      const diff = diffNotices(
+        loadDocument(before, beforeFormat, options),
+        loadDocument(after, afterFormat, options),
+      );
 
       if (options.json) {
         console.log(printableJson(diff));
@@ -90,8 +86,6 @@ export function registerDiffCommand(program: Command): void {
       }
 
       const changed = diff.added.length + diff.removed.length + diff.changed.length > 0;
-      if (options.failOnChange && changed) {
-        process.exitCode = 1;
-      }
+      if (options.failOnChange && changed) process.exitCode = 1;
     });
 }

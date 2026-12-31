@@ -1,13 +1,7 @@
-/**
- * A minimal, dependency-free ANSI helper — the CLI already has real dependencies (ajv,
- * exceljs, commander) for things only they can do; hand-rolling ~20 lines of SGR codes avoids
- * adding one more just to bold and color a few words. Respects the https://no-color.org
- * convention and disables automatically when stdout isn't a TTY (e.g. piped into a file or
- * `less`), same as most professional CLIs (git, eslint, npm).
- */
+// A few SGR codes are not worth a dependency. Off when stdout is not a terminal or NO_COLOR is set
+// (https://no-color.org).
 let enabled = Boolean(process.stdout.isTTY) && process.env.NO_COLOR === undefined;
 
-/** Called from the root command's `--no-color` flag / `NO_COLOR` env var handling. */
 export function setColorEnabled(value: boolean): void {
   enabled = value;
 }
@@ -32,7 +26,7 @@ export const color = {
   gray: (text: string) => wrap(90, text),
 };
 
-/** Colors risk tiers consistently with the React `<LicenseBadge>`'s tier → color mapping. */
+/** The same tier colours as the React `<LicenseBadge>`. */
 export function colorForRisk(risk: string): (text: string) => string {
   switch (risk) {
     case 'permissive':

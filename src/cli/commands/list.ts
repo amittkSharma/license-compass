@@ -115,17 +115,12 @@ export function registerListCommand(program: Command): void {
     .option('--page-size <n>', `Rows per page (default: ${DEFAULT_PAGE_SIZE} once --page is given)`)
     .option('--json', 'Print the matching rows as JSON')
     .action((file: string, options: ListOptions) => {
-      const { document } = loadDocument(file, options.format, {
-        sectionDelimiter: options.sectionDelimiter,
-      });
+      const document = loadDocument(file, options.format, options);
       const licenseRiskMap = options.riskMap ? loadRiskMapFile(options.riskMap) : undefined;
 
       const page = options.page ? Number(options.page) : 1;
-      const pageSize = options.pageSize
-        ? Number(options.pageSize)
-        : options.page
-          ? DEFAULT_PAGE_SIZE
-          : Number.MAX_SAFE_INTEGER;
+      let pageSize = options.page ? DEFAULT_PAGE_SIZE : Number.MAX_SAFE_INTEGER;
+      if (options.pageSize) pageSize = Number(options.pageSize);
 
       const result = queryNotices(document, {
         search: options.search,

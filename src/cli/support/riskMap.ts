@@ -11,10 +11,8 @@ const VALID_TIERS: readonly RiskTier[] = [
 ];
 
 /**
- * Loads a `--risk-map <file>` override: a flat JSON object of `{ "License-Id": RiskTier }`,
- * the same shape passed to `<NoticesViewer licenseRiskMap>`. Validated here because it's user
- * input crossing into the library — a typo'd tier name should fail fast with a clear message,
- * not silently fall back to "unknown" three commands later.
+ * Loads a `--risk-map` file: `{ "License-Id": "risk-tier" }`, as `<NoticesViewer licenseRiskMap>` takes.
+ * A misspelt tier fails here instead of quietly counting as "unknown".
  */
 export function loadRiskMapFile(path: string): Record<string, RiskTier> {
   const raw = readInputFile(path);

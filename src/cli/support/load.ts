@@ -10,11 +10,6 @@ import type { NoticesDocument } from '../../core/notices/types';
 import { CliError } from './errors';
 import { readInputFile } from './io';
 
-/**
- * Wires the `-f, --format <format>` option every command that reads a notices file shares —
- * `.choices()` gives commander both an upfront "unknown format" error and a self-documenting
- * `--help` line, so this is the single place that list is defined.
- */
 export function addFormatOption(command: Command): Command {
   return command
     .addOption(
@@ -43,27 +38,20 @@ export function parseSectionDelimiter(pattern?: string): RegExp | undefined {
   }
 }
 
-export interface LoadedDocument {
-  raw: string;
-  document: NoticesDocument;
-}
-
 /**
- * Reads `filePath`, checks its shape against `format` (the same cheap check
- * `<NoticesViewer adapter>` runs before the expensive schema validation, so a wrong `--format`
- * fails fast with a specific message instead of a wall of parser errors), then parses it.
+ * Reads and parses a notices file. The cheap shape check runs first, so a wrong `--format` fails
+ * with a specific message instead of a wall of parser errors.
  */
 export function loadDocument(
   filePath: string,
   format: string,
   options: { sectionDelimiter?: string } = {},
-): LoadedDocument {
+): NoticesDocument {
   assertFormat(format);
   const raw = readInputFile(filePath);
   const shapeError = checkFormatMatch(format, raw);
   if (shapeError) throw new CliError(shapeError);
-  const document = parseByFormat(format, raw, {
+  return parseByFormat(format, raw, {
     sectionDelimiter: parseSectionDelimiter(options.sectionDelimiter),
   });
-  return { raw, document };
 }

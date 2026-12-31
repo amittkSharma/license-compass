@@ -21,9 +21,7 @@ export function registerParseCommand(program: Command): void {
   command
     .option('-o, --out <path>', 'Write to this file instead of the terminal')
     .action((file: string, options: ParseOptions) => {
-      const { document } = loadDocument(file, options.format, {
-        sectionDelimiter: options.sectionDelimiter,
-      });
+      const document = loadDocument(file, options.format, options);
       if (options.out) {
         writeOutputFile(options.out, `${JSON.stringify(document, null, 2)}\n`);
         print(`Wrote ${document.components.length} component(s) to ${options.out}`);

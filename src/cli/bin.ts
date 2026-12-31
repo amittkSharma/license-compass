@@ -10,11 +10,11 @@ import { buildProgram, projectsOf, toProjectScanOptions, toRunOptions } from './
 
 process.title = 'license-compass';
 
-/** Commander's own messages start with "error: "; ours don't, so every error reads `Error: ...`. */
+// Commander prefixes its own messages with "error: "; strip it so every error prints as "Error: ...".
 const messageOf = (err: unknown): string =>
   err instanceof Error ? err.message.replace(/^error: /, '') : String(err);
 
-/** Messages quote package names and metadata from node_modules: each line is made safe to print. */
+// Messages quote package metadata from node_modules, so every line is made safe to print.
 const log = {
   info: (line: string) => console.log(printableLines(line)),
   warn: (line: string) => console.warn(printableLines(line)),

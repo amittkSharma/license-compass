@@ -49,9 +49,7 @@ export function registerReportCommand(program: Command): void {
     )
     .option('--sheet-name <name>', 'The worksheet name in an Excel file (default: "Notices")')
     .action(async (file: string, options: ReportOptions) => {
-      const { document } = loadDocument(file, options.format, {
-        sectionDelimiter: options.sectionDelimiter,
-      });
+      const document = loadDocument(file, options.format, options);
       const licenseRiskMap = options.riskMap ? loadRiskMapFile(options.riskMap) : undefined;
       const reportFormat = reportFormatFor(options.out, options.as);
 
