@@ -132,7 +132,7 @@ function ParsedNoticesViewer({
   const [internalViewMode, setInternalViewMode] = useState<ComponentRowViewMode>(
     viewModeProp ?? 'detail',
   );
-  const viewMode = onViewModeChange ? (viewModeProp ?? 'detail') : internalViewMode;
+  const viewMode = onViewModeChange !== undefined ? (viewModeProp ?? 'detail') : internalViewMode;
 
   function handleViewModeChange(next: ComponentRowViewMode) {
     setInternalViewMode(next);
