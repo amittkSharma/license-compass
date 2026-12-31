@@ -276,7 +276,10 @@ test("the project's own optional and peer dependencies are direct, and may be ab
 
 test('a version with build metadata (16.14.0+4.13.0) is read, kept by --production, and has a why line', async () => {
   // the scanner keys it by semver, without the metadata; the completeness check and --production did not
-  const root = makeFixture({ dependencies: { foo: '^1.0.0', '@sc/bar': '2.0.0', meta: '1.0.0' } });
+  const root = makeFixture({
+    version: '1.0.0+build.1', // the project's own version too: it must not be listed as its own dependency
+    dependencies: { foo: '^1.0.0', '@sc/bar': '2.0.0', meta: '1.0.0' },
+  });
   const dir = join(root, 'node_modules', 'meta');
   mkdirSync(dir);
   writeFileSync(
@@ -285,6 +288,10 @@ test('a version with build metadata (16.14.0+4.13.0) is read, kept by --producti
   );
   const scan = await scanProject(root, { production: true });
   assert.deepEqual(scan.gaps, []);
-  assert.ok('meta:1.0.0' in scan.report.license.packages);
+  assert.deepEqual(Object.keys(scan.report.license.packages).sort(), [
+    '@sc-bar:2.0.0',
+    'foo:1.0.0',
+    'meta:1.0.0',
+  ]);
   assert.deepEqual(scan.why('meta:1.0.0')?.path, ['fx', 'meta@1.0.0+build.7']);
 });

@@ -1,5 +1,5 @@
 import { basename, join, resolve } from 'node:path';
-import { readJsonOrUndefined } from './fs';
+import { packageKey, readJsonOrUndefined } from './fs';
 
 /** A dependency as package.json declares it. */
 export interface DeclaredDependency {
@@ -67,7 +67,7 @@ export function readProject(path: string): ProjectInfo {
   const name = typeof manifest.name === 'string' && manifest.name ? manifest.name : undefined;
   return {
     name: name ?? basename(resolve(path)),
-    rootKey: name && manifest.version ? `${name}@${manifest.version}` : undefined,
+    rootKey: name && manifest.version ? packageKey({ name, version: manifest.version }) : undefined,
     declared: declaredDependencies(manifest),
   };
 }
