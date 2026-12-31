@@ -14,18 +14,27 @@ process.title = 'license-compass';
 const messageOf = (err: unknown): string =>
   err instanceof Error ? err.message.replace(/^error: /, '') : String(err);
 
+/** Messages quote package names and metadata from node_modules: each line is made safe to print. */
+const log = {
+  info: (line: string) => console.log(printableLines(line)),
+  warn: (line: string) => console.warn(printableLines(line)),
+};
+
 const program = buildProgram(packageJson.version, {
-  scan: (folders, options) => runProjects(projectsOf(folders, options), toRunOptions(options)),
+  scan: (folders, options) => runProjects(projectsOf(folders, options), toRunOptions(options), log),
   drift: (folder, options) =>
-    drift({
-      ...toProjectScanOptions(folder, options),
-      baseline: options.baseline,
-      updateBaseline: options.updateBaseline,
-      failOnChange: options.failOnChange,
-    }),
+    drift(
+      {
+        ...toProjectScanOptions(folder, options),
+        baseline: options.baseline,
+        updateBaseline: options.updateBaseline,
+        failOnChange: options.failOnChange,
+      },
+      log,
+    ),
   notices: (folder, options) =>
-    writeNotices({ ...toProjectScanOptions(folder, options), out: options.out }),
-  init: (folder, options) => initConfig(toProjectScanOptions(folder, options)),
+    writeNotices({ ...toProjectScanOptions(folder, options), out: options.out }, log),
+  init: (folder, options) => initConfig(toProjectScanOptions(folder, options), log),
 });
 
 program.parseAsync(process.argv).catch((err: unknown) => {

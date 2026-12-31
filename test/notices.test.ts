@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
@@ -103,6 +103,22 @@ describe('writeNotices', () => {
     const { text } = await notices(root);
     expect(text).toContain('baz 3.0.0');
     expect(text).not.toContain('PRIVATE KEY');
+  });
+
+  it("never quotes a NOTICE that links to the project's own .env", async () => {
+    const root = makeFixture({ dependencies: { baz: '3.0.0' } });
+    writeFileSync(join(root, '.env'), 'SECRET=hunter2');
+    symlinkSync('../../.env', join(root, 'node_modules', 'baz', 'NOTICE'));
+    const { text } = await notices(root);
+    expect(text).not.toContain('hunter2');
+  });
+
+  it('skips a folder named like a NOTICE file', async () => {
+    const root = makeFixture({ dependencies: { baz: '3.0.0' } });
+    mkdirSync(join(root, 'node_modules', 'baz', 'NOTICE'));
+    const { text } = await notices(root);
+    expect(text).toContain('baz 3.0.0\nLicense: Apache-2.0\n\nApache baz');
+    expect(text).not.toContain('--- NOTICE ---');
   });
 
   it('runs from the CLI', async () => {

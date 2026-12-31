@@ -28,8 +28,9 @@ export const realPath = (p: string): string => {
 
 /**
  * Whether `file` is a symbolic link to a file outside `root`, or to nothing. A package can ship a `LICENSE`
- * that links to `~/.npmrc` or `/etc/passwd`; copying it, or quoting it in a notices file, would publish that
- * file. Package folders themselves may be links (pnpm, `npm link`); only the file is checked.
+ * that links to `../../.env` or `/etc/passwd`; copying it, or quoting it in a notices file, would publish that
+ * file. Pass the package's own folder as `root`: the project's `.env` is inside the project. Package folders
+ * themselves may be links (pnpm, `npm link`); only the file is checked.
  */
 export function linksOutside(file: string, root: string): boolean {
   let link: boolean;

@@ -6,8 +6,9 @@
 /* biome-ignore-start lint/suspicious/noControlCharactersInRegex: matching control characters is the point */
 /** ESC sequences: CSI (`ESC [ ... m`, cursor moves), OSC (`ESC ] ... BEL`, titles and links), and the 2-byte ones */
 const ESCAPES = /\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|[@-_])/g;
-/** Colour codes only (`ESC [ 1;31 m`), which the CLI's own output uses */
-const COLOURS = /^\x1b\[[0-9;]*m$/;
+/** The colour codes the CLI's own output uses (cli/support/color.ts): reset, bold, dim, colours. Not conceal (8). */
+const COLOURS = /^\x1b\[(?:0|1|2|3[1-6]|90)m$/;
+const ANY_COLOUR = /\x1b\[[0-9;]*m/g;
 /** C0 and C1 controls, DEL, the Unicode line and paragraph separators, and bidi overrides */
 const CONTROLS = /[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
 /* biome-ignore-end lint/suspicious/noControlCharactersInRegex: matching control characters is the point */
@@ -35,7 +36,23 @@ export const printable = (value: string): string => defuse(value.replace(UNSAFE,
 export const printableLines = (text: string): string =>
   text
     .split('\n')
-    .map((line) =>
-      defuse(line.replace(UNSAFE, (m) => (COLOURS.test(m) || m === '\t' ? m : dropOrSpace(m)))),
-    )
+    .map((line) => {
+      const kept = line.replace(UNSAFE, (m) =>
+        COLOURS.test(m) || m === '\t' ? m : dropOrSpace(m),
+      );
+      // a colour code between `#` and `#vso[` would hide a command from defuse: such a line loses its colours
+      const plain = kept.replace(ANY_COLOUR, '');
+      return defuse(plain) === plain ? defuse(kept) : defuse(plain);
+    })
     .join('\n');
+
+/**
+ * JSON that is safe to print and still means the same: `##` and the characters a terminal or log would act
+ * on are written as `\uXXXX` escapes (JSON.stringify already escapes ESC and the other C0 controls), so a
+ * reader of the JSON gets the data unchanged. `::` can't start a line of indented JSON.
+ */
+export const printableJson = (value: unknown): string =>
+  JSON.stringify(value, null, 2).replace(
+    /#(?=#)|[\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );

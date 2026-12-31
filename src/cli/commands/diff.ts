@@ -1,6 +1,7 @@
 import { type Command, Option } from 'commander';
 import { diffNotices } from '../../core/notices/diff';
 import { FORMAT_IDS, type NoticesFileFormat } from '../../core/notices/pipeline';
+import { printableJson } from '../../core/safe-text';
 import { color } from '../support/color';
 import { CliError } from '../support/errors';
 import { print } from '../support/io';
@@ -66,7 +67,7 @@ export function registerDiffCommand(program: Command): void {
       const diff = diffNotices(beforeDoc, afterDoc);
 
       if (options.json) {
-        print(JSON.stringify(diff, null, 2));
+        console.log(printableJson(diff));
       } else {
         print(color.bold(`Added (${diff.added.length})`));
         for (const c of diff.added) {

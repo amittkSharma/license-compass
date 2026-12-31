@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { NO_INFO_FOUND, type PackageEntry } from '../core/model';
@@ -29,24 +29,23 @@ export interface NoticesResult {
 }
 
 /**
- * A text file of a package, from disk or from a Yarn zip archive. Never one that links outside `root`
- * (see `linksOutside`): its content would be published in the notices.
+ * A text file of a package, from disk or from a Yarn zip archive. Never one that links outside the package
+ * (see `linksOutside`): its content would be published in the notices. A folder by that name is skipped.
  */
-function readPackageText(file: string, root: string): string | undefined {
-  if (linksOutside(file, root)) return undefined;
+function readPackageText(file: string): string | undefined {
+  if (linksOutside(file, dirname(file))) return undefined;
+  if (existsSync(file) && !statSync(file).isFile()) return undefined;
   const data = existsSync(file) ? readFileSync(file) : readVirtualFile(file);
   return data && Buffer.from(data).toString('utf8').replace(/\r\n?/g, '\n');
 }
 
-function noticeEntry(entry: PackageEntry, root: string): NoticeEntry {
+function noticeEntry(entry: PackageEntry): NoticeEntry {
   const licenseFile = entry['license file'];
   const hasFile = licenseFile && licenseFile !== NO_LICENSE_FILE;
   // ponytail: NOTICE is looked for next to the license file only; a package with a NOTICE but no
   // LICENSE file gets none. Read the package folder from the scan if one turns up.
   const noticeText = hasFile
-    ? NOTICE_NAMES.map((name) => readPackageText(join(dirname(licenseFile), name), root)).find(
-        Boolean,
-      )
+    ? NOTICE_NAMES.map((name) => readPackageText(join(dirname(licenseFile), name))).find(Boolean)
     : undefined;
   const url = entry['download url'];
   return {
@@ -56,7 +55,7 @@ function noticeEntry(entry: PackageEntry, root: string): NoticeEntry {
     version: entry['package version'],
     licenses: entry.licenses,
     ...(url !== NO_INFO_FOUND && { url }),
-    ...(hasFile && { licenseText: readPackageText(licenseFile, root) }),
+    ...(hasFile && { licenseText: readPackageText(licenseFile) }),
     ...(noticeText && { noticeText }),
   };
 }
@@ -74,7 +73,7 @@ export async function writeNotices(
   const scan = await scanOrFail(options, log);
   const packages = scan.report.license.packages;
   const keys = Object.keys(packages).sort();
-  const entries = keys.map((key) => noticeEntry(packages[key], scan.root));
+  const entries = keys.map((key) => noticeEntry(packages[key]));
   const withoutLicenseText = keys.filter((_, i) => !entries[i].licenseText);
 
   const file = resolve(given.out ?? join(given.path, NOTICES_FILE));

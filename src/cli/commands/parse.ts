@@ -1,4 +1,5 @@
 import type { Command } from 'commander';
+import { printableJson } from '../../core/safe-text';
 import { print, writeOutputFile } from '../support/io';
 import { addFormatOption, loadDocument } from '../support/load';
 
@@ -24,13 +25,11 @@ export function registerParseCommand(program: Command): void {
       const { document } = loadDocument(file, options.format, {
         sectionDelimiter: options.sectionDelimiter,
       });
-      const json = `${JSON.stringify(document, null, 2)}\n`;
-
       if (options.out) {
-        writeOutputFile(options.out, json);
+        writeOutputFile(options.out, `${JSON.stringify(document, null, 2)}\n`);
         print(`Wrote ${document.components.length} component(s) to ${options.out}`);
       } else {
-        process.stdout.write(json);
+        process.stdout.write(`${printableJson(document)}\n`);
       }
     });
 }

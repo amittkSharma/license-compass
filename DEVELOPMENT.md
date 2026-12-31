@@ -94,8 +94,8 @@ Its tests moved with it, folder for folder: `core/` → `test/core/notices/`, `c
 | Threat | Where it is handled | Test |
 |---|---|---|
 | `##vso[`, `::` commands and ANSI escapes in package metadata | `printable()` when the report is built (`node/inventory.ts`) | `test/security.test.ts`, `test/safe-text.test.ts` |
-| The same in an SBOM shown by the viewer CLI | `print()` in `cli/support/io.ts` (keeps the CLI's colours); errors in `cli/bin.ts` | `test/cli/commands/list.test.ts` |
-| A `LICENSE` or `NOTICE` that links outside the project | `linksOutside()` (`node/fs.ts`), used by the scan and by `notices` | `test/security.test.ts`, `test/notices.test.ts` |
+| The same in an SBOM shown by the viewer CLI, or in a scan message | `print()` and `printableJson()` for the viewer CLI (only the CLI's own colour codes survive); a safe `Log` in `cli/bin.ts` | `test/cli/commands/list.test.ts` |
+| A `LICENSE` or `NOTICE` that links outside its package (to the project's `.env`, say) | `linksOutside()` (`node/fs.ts`), used by the scan and by `notices` | `test/security.test.ts`, `test/notices.test.ts` |
 | `__proto__`, huge or deeply nested SBOM files | `core/notices/input.ts`, at every way in: format check, parse, validation, CLI read | `test/core/notices/input.test.ts` |
 | A `javascript:` link in an SBOM | `ExternalLink` in `ComponentRow.tsx`; no `dangerouslySetInnerHTML` anywhere | `test/react/components/ComponentRow.test.tsx` |
 | An expired exception | `applyExceptions()` (`core/exceptions.ts`) | `test/exceptions.test.ts` |

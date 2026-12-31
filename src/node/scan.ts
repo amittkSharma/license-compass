@@ -1,4 +1,4 @@
-import { relative, resolve, sep } from 'node:path';
+import { dirname, relative, resolve, sep } from 'node:path';
 import type { DependencyChain, LicenseReport } from '../core/model';
 import type { PackageManagerInfo } from '../core/package-manager';
 import { printable } from '../core/safe-text';
@@ -31,8 +31,6 @@ export interface ScanResult {
   members: number;
   /** Problems that don't make the report wrong, such as a clarification that matched nothing */
   warnings: string[];
-  /** Where the dependencies are installed: the workspace root, or the project itself */
-  root: string;
   /** Why a package (by report key) is installed; undefined when that can't be told */
   why(key: string): DependencyChain | undefined;
 }
@@ -84,8 +82,7 @@ export async function scanProject(path: string, options: ScanOptions = {}): Prom
     packageManager,
     members,
   });
-  const root = workspaceRoot ?? path;
-  const linked = dropOutsideLinks(report, root);
+  const linked = dropOutsideLinks(report);
   let chains: Map<string, DependencyChain> | undefined;
   const why = (key: string): DependencyChain | undefined => {
     // ponytail: no chains for Plug'n'Play yet (its packages live in zip archives); read .pnp.cjs if asked
@@ -103,23 +100,22 @@ export async function scanProject(path: string, options: ScanOptions = {}): Prom
     gaps,
     members: members.length,
     warnings: [...linked, ...unusedClarifications(clarified, installed, options.excludePackages)],
-    root,
     why,
   };
 }
 
 /**
- * Leaves out every license file that links outside `root` (see `linksOutside`); returns a warning for each.
- * The scanner skips such links today; this keeps it so if the scanner changes.
+ * Leaves out every license file that links outside its package (see `linksOutside`); returns a warning for
+ * each. The scanner skips such links today; this keeps it so if the scanner changes.
  */
-export function dropOutsideLinks(report: LicenseReport, root: string): string[] {
+export function dropOutsideLinks(report: LicenseReport): string[] {
   const warnings: string[] = [];
   for (const [key, entry] of Object.entries(report.license.packages)) {
     const file = entry['license file'];
-    if (file && file !== NO_LICENSE_FILE && linksOutside(file, root)) {
+    if (file && file !== NO_LICENSE_FILE && linksOutside(file, dirname(file))) {
       entry['license file'] = NO_LICENSE_FILE;
       warnings.push(
-        `Warning: ${key}: the license file ${printable(file)} is a link to a file outside the project, so it is left out`,
+        `Warning: ${key}: the license file ${printable(file)} is a link to a file outside the package, so it is left out`,
       );
     }
   }

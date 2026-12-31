@@ -12,6 +12,7 @@ import type {
   NoticesDocument,
   RiskTier,
 } from '../../core/notices/types';
+import { printableJson } from '../../core/safe-text';
 import { color, colorForRisk } from '../support/color';
 import { print } from '../support/io';
 import { addFormatOption, loadDocument } from '../support/load';
@@ -132,7 +133,7 @@ export function registerListCommand(program: Command): void {
       });
 
       if (options.json) {
-        print(JSON.stringify(result, null, 2));
+        console.log(printableJson(result));
         return;
       }
 

@@ -1,13 +1,18 @@
 // The security fixtures of phase 5: what a hostile package can put in node_modules must not reach a
 // build log as a command, or get a private file published as a license.
+
+import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 import type { PackageEntry } from '../src/core/model';
 import { run } from '../src/node';
 import { linksOutside } from '../src/node/fs';
 import { dropOutsideLinks } from '../src/node/scan';
 import { makeFixture, makeTree, patchPackage, recordingLog } from './helpers';
+
+const exec = promisify(execFile);
 
 const scanWithLog = async (root: string) => {
   const { info, warn, log } = recordingLog();
@@ -64,8 +69,8 @@ it('drops a license file that links outside, with a warning, whatever the scanne
       },
     },
   };
-  expect(dropOutsideLinks(report, root)).toEqual([
-    `Warning: a:1.0.0: the license file ${join(root, 'LICENSE')} is a link to a file outside the project, so it is left out`,
+  expect(dropOutsideLinks(report)).toEqual([
+    `Warning: a:1.0.0: the license file ${join(root, 'LICENSE')} is a link to a file outside the package, so it is left out`,
   ]);
   expect(report.license.packages['a:1.0.0']['license file']).toBe('none');
   expect(report.license.packages['b:1.0.0']['license file']).toBe(join(root, 'LICENSE.md'));
@@ -89,4 +94,26 @@ it('the React viewer never sets HTML from data: no dangerouslySetInnerHTML or in
       /dangerouslySetInnerHTML|innerHTML/,
     );
   }
+});
+
+it('prints the gap warning of --allowIncomplete without the commands in a dependency name', async () => {
+  const root = makeFixture();
+  patchPackage(root, 'foo', {
+    dependencies: {
+      'zz\n::error title=pwned::owned\n##vso[task.setvariable variable=X]1\x1b[2J': '1',
+    },
+  });
+  const { stdout, stderr } = await exec(process.execPath, [
+    '--import',
+    'tsx',
+    'src/cli/bin.ts',
+    root,
+    '--allowIncomplete',
+    '--outputDir',
+    makeTree({}),
+  ]);
+  const printed = stdout + stderr;
+  expect(printed).toContain('pwned');
+  expect(printed).not.toMatch(/^\s*::|##vso\[/m);
+  expect(printed).not.toContain('\x1b');
 });

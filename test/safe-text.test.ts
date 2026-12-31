@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { printable, printableLines } from '../src/core/safe-text';
+import { printable, printableJson, printableLines } from '../src/core/safe-text';
 
 it.each([
   ['MIT', 'MIT'],
@@ -21,7 +21,24 @@ it.each([
 });
 
 it('printableLines keeps colours, tabs and line breaks, and defuses each line', () => {
-  expect(printableLines('\x1b[1mName\x1b[22m\tx\n::error::boom\x1b[2J')).toBe(
-    '\x1b[1mName\x1b[22m\tx\n: :error::boom',
+  expect(printableLines('\x1b[1mName\x1b[0m\tx\n::error::boom\x1b[2J')).toBe(
+    '\x1b[1mName\x1b[0m\tx\n: :error::boom',
   );
+});
+
+it('printableLines drops colour codes the CLI never writes, such as conceal', () => {
+  expect(printableLines('a \x1b[8mHIDDEN\x1b[0m end')).toBe('a HIDDEN\x1b[0m end');
+});
+
+it('printableLines drops the colours of a line where they would hide a command', () => {
+  expect(printableLines('#\x1b[0m#vso[task.complete]')).toBe('##vso [task.complete]');
+  expect(printableLines('\x1b[1m:\x1b[0m:error::x')).toBe(': :error::x');
+});
+
+it('printableJson keeps the data, and prints no command or bidi character', () => {
+  const value = { name: 'x ##vso[task.setvariable variable=PATH]/tmp \u202e \x1b[2J \x85' };
+  const json = printableJson(value);
+  expect(json).not.toMatch(/##|[\u202e\x85]/);
+  expect(json).not.toContain('\x1b');
+  expect(JSON.parse(json)).toEqual(value);
 });

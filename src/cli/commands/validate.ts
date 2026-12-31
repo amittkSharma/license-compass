@@ -1,5 +1,6 @@
 import { type Command, Option } from 'commander';
 import { checkFormatMatch, type NoticesFileFormat } from '../../core/notices/pipeline';
+import { printableJson } from '../../core/safe-text';
 import { validateByFormat } from '../../validation/byFormat';
 import type { ValidationIssue, ValidationReport } from '../../validation/types';
 import { color } from '../support/color';
@@ -72,7 +73,7 @@ export function registerValidateCommand(program: Command): void {
       });
 
       if (options.json) {
-        print(JSON.stringify(report, null, 2));
+        console.log(printableJson(report));
       } else {
         printHumanReport(report);
       }
