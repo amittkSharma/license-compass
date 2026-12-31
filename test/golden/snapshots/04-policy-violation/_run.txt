@@ -18,3 +18,4 @@ stderr:
 Error: License policy violated by 1 package(s):
   baz:3.0.0 (Apache-2.0): not allowed by the onlyAllow list
     why: fx → baz@3.0.0 (development)
+To allow a package anyway, add it to "exceptions" in license-compass.json, with a reason.

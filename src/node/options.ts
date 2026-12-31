@@ -1,3 +1,4 @@
+import type { LicenseException } from '../core/exceptions';
 import type { FormatFlag, FormatName } from '../report/formats';
 
 export interface RunOptions extends Partial<Record<FormatFlag, boolean>> {
@@ -35,6 +36,8 @@ export interface RunOptions extends Partial<Record<FormatFlag, boolean>> {
   failOn?: string[];
   /** Fail (after writing the reports) unless a package's licenses are covered by these; `@presets` allowed */
   onlyAllow?: string[];
+  /** Packages allowed to break failOn / onlyAllow, each with a reason; an expired one allows nothing */
+  exceptions?: LicenseException[];
 }
 
 /** What `run()` resolves with. */

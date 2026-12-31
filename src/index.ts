@@ -8,6 +8,12 @@ export {
   LicenseDriftError,
   type LicenseSnapshot,
 } from './core/drift';
+export {
+  applyExceptions,
+  checkExceptions,
+  type ExceptionsApplied,
+  type LicenseException,
+} from './core/exceptions';
 export type { DependencyChain, LicenseReport, PackageEntry } from './core/model';
 // notices and SBOM files: parse SPDX, CycloneDX, Black Duck and generate-license-file output, query, diff
 export * from './core/notices';
@@ -18,5 +24,6 @@ export {
   LicensePolicyError,
   POLICY_PRESETS,
   type PolicyViolation,
+  violationNotes,
 } from './core/policy';
 export { IncompleteScanError, type ScanGap } from './core/scan-gaps';

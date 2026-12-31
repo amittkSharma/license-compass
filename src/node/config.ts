@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { checkExceptions } from '../core/exceptions';
 import { readPackageJson, realPath } from './fs';
 import { GATE_CONFIG_FILE, isGateConfig, translateGateConfig } from './gate-config';
 import type { Log, RunOptions } from './options';
@@ -24,6 +25,7 @@ const KINDS = {
   failOn: 'list',
   onlyAllow: 'list',
   excludePackages: 'list',
+  exceptions: 'exceptions',
 } as const;
 
 export type ConfigOptions = Pick<RunOptions, Exclude<keyof typeof KINDS, 'format'> | 'formats'>;
@@ -83,6 +85,14 @@ function parse(data: unknown, label: string, baseDir: string): ConfigOptions {
     if (kind === 'path' && typeof value !== 'string') fail(`"${key}" must be a string`);
     if (kind === 'format' && value !== 'all' && !isList) {
       fail(`"${key}" must be "all" or a list, such as ["html", "csv"]`);
+    }
+    if (kind === 'exceptions') {
+      try {
+        options.exceptions = checkExceptions(value);
+      } catch (err) {
+        fail((err as Error).message);
+      }
+      continue;
     }
     if (kind === 'format') options.formats = value;
     else options[key] = kind === 'path' ? resolve(baseDir, value as string) : value;

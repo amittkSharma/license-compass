@@ -14,6 +14,8 @@ export interface RunFacts {
   /** Whether a failOn or onlyAllow rule was given */
   policyChecked: boolean;
   violations: PolicyViolation[];
+  /** Packages that broke the policy but are allowed by an exception */
+  excepted?: { package: string; reason: string }[];
   /** How many workspace members (the project's own code, never listed) there are */
   members?: number;
   /** The config file the options were read from */
@@ -24,7 +26,7 @@ export interface RunFacts {
 
 /** Licenses listed by name; the rest are counted. The reports list them all. */
 const SHOWN_LICENSES = 8;
-const SHOWN_GUESSES = 5;
+const SHOWN_PACKAGES = 5;
 
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
@@ -76,9 +78,17 @@ export function runSummary(report: LicenseReport, run: RunFacts): string[] {
     ...(run.members ? [`Workspace members: ${run.members}, not listed (your own code)`] : []),
     ...(listed.length ? [`Licenses: ${listed.join(', ')}`] : []),
     `Policy: ${policy}`,
+    ...(run.excepted?.length
+      ? [
+          `Exceptions: ${count(run.excepted.length, 'package', 'packages')} allowed: ${firstOf(
+            run.excepted.map((e) => `${e.package} (${e.reason})`),
+            SHOWN_PACKAGES,
+          ).join(', ')}`,
+        ]
+      : []),
     ...(guessed.length
       ? [
-          `Check by hand: ${count(guessed.length, 'package', 'packages')} passed on a guessed license (marked *): ${firstOf(guessed, SHOWN_GUESSES).join(', ')}`,
+          `Check by hand: ${count(guessed.length, 'package', 'packages')} passed on a guessed license (marked *): ${firstOf(guessed, SHOWN_PACKAGES).join(', ')}`,
         ]
       : []),
   ];

@@ -1,6 +1,6 @@
-import { formatChain, type LicenseReport, type PackageEntry } from '../core/model';
+import type { LicenseReport, PackageEntry } from '../core/model';
 import { describePackageManager, describePackageManagerDetails } from '../core/package-manager';
-import { ruleText } from '../core/policy';
+import { ruleText, violationNotes } from '../core/policy';
 import {
   isLinkable,
   oneLine,
@@ -53,7 +53,11 @@ export function renderMarkdownReport(report: LicenseReport, meta: ReportMeta): s
         `## License policy violated by ${violations.length} package(s)`,
         ...violations.map(
           (v) =>
-            `- **${escapeMd(v.package)}** (${escapeMd(v.licenses)}): ${ruleText[v.rule]}${v.why ? `\n  - why: ${escapeMd(formatChain(v.why))}` : ''}`,
+            `- **${escapeMd(v.package)}** (${escapeMd(v.licenses)}): ${ruleText[v.rule]}${violationNotes(
+              v,
+            )
+              .map((n) => `\n  - ${escapeMd(n)}`)
+              .join('')}`,
         ),
       ].join('\n'),
     );

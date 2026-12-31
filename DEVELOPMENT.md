@@ -48,7 +48,7 @@ Three recordings differ from 4.1.1 on purpose:
    `"licenseTracker"` key in package.json) still works, but a notice on stderr asks for a rename.
 2. `10-incomplete-scan`: an incomplete scan exits with 2, not 1, so a pipeline can tell
    "the install is broken" from "a license is not allowed".
-3. `04-policy-violation`: each violation has a `why:` line, the chain of packages that brings it in
+3. `04-policy-violation`: each violation has a `why:` line, the chain of packages that brings it in, and the message ends with how to add an exception
    (console, HTML and JUnit).
 
 No Node warnings are filtered any more. From Node 24, the scanner (`license-checker-rseidelsohn` 4.4.2)

@@ -1,3 +1,4 @@
+import type { LicenseException } from './exceptions';
 import { type DependencyChain, formatChain, type PackageEntry } from './model';
 import { licenseLabel } from './report-model';
 
@@ -15,6 +16,8 @@ export interface PolicyViolation {
   rule: 'failOn' | 'onlyAllow';
   /** How the project depends on the package, when the scan could tell */
   why?: DependencyChain;
+  /** The exception that allowed the package until it expired */
+  expired?: LicenseException;
 }
 
 /** Human wording of each rule, shared by the error message and every report. */
@@ -23,17 +26,28 @@ export const ruleText = {
   onlyAllow: 'not allowed by the onlyAllow list',
 } as const;
 
+/** The lines that explain a violation after its rule, for every report: how it got in, a lapsed exception. */
+export const violationNotes = (v: PolicyViolation): string[] => [
+  ...(v.why ? [`why: ${formatChain(v.why)}`] : []),
+  ...(v.expired ? [`exception expired on ${v.expired.expires}: ${v.expired.reason}`] : []),
+];
+
 export class LicensePolicyError extends Error {
   readonly violations: PolicyViolation[];
   /** Where this run's reports were written (the reports are written before the policy is enforced) */
   readonly outputFolder?: string;
 
   constructor(violations: PolicyViolation[], outputFolder?: string) {
-    const lines = violations.map(
-      (v) =>
-        `  ${v.package} (${v.licenses}): ${ruleText[v.rule]}${v.why ? `\n    why: ${formatChain(v.why)}` : ''}`,
+    const lines = violations.map((v) =>
+      [
+        `  ${v.package} (${v.licenses}): ${ruleText[v.rule]}`,
+        ...violationNotes(v).map((n) => `    ${n}`),
+      ].join('\n'),
     );
-    super(`License policy violated by ${violations.length} package(s):\n${lines.join('\n')}`);
+    super(
+      `License policy violated by ${violations.length} package(s):\n${lines.join('\n')}\n` +
+        'To allow a package anyway, add it to "exceptions" in license-compass.json, with a reason.',
+    );
     this.name = 'LicensePolicyError';
     this.violations = violations;
     this.outputFolder = outputFolder;
