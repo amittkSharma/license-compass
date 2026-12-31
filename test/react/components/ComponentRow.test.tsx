@@ -279,3 +279,34 @@ describe('ComponentRow', () => {
     });
   });
 });
+
+describe('ComponentRow with links from an untrusted file', () => {
+  it('links http(s) only; a javascript: URL is shown as text', async () => {
+    const component: Component = {
+      name: 'evil',
+      version: '1.0.0',
+      homepage: 'javascript:alert(document.cookie)',
+      licenses: [{ id: 'MIT', name: 'MIT', url: ' JAVASCRIPT:alert(1)' }],
+      copyrights: [],
+    };
+    await userEvent.click(renderExpanded(component));
+    expect(screen.getByText('javascript:alert(document.cookie)').closest('a')).toBeNull();
+    expect(screen.getByText('JAVASCRIPT:alert(1)').closest('a')).toBeNull();
+    expect(document.querySelectorAll('a')).toHaveLength(0);
+  });
+
+  it('keeps an https link', async () => {
+    const component: Component = {
+      name: 'ok',
+      version: '1.0.0',
+      homepage: 'https://example.com/ok',
+      licenses: [{ id: 'MIT', name: 'MIT' }],
+      copyrights: [],
+    };
+    await userEvent.click(renderExpanded(component));
+    expect(screen.getByRole('link', { name: 'https://example.com/ok' })).toHaveAttribute(
+      'href',
+      'https://example.com/ok',
+    );
+  });
+});

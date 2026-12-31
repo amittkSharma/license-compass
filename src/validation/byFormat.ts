@@ -1,4 +1,9 @@
-import type { FormatAdapterOptions, NoticesFileFormat } from '../core/notices/pipeline';
+import { checkInput } from '../core/notices/input';
+import {
+  FORMAT_META,
+  type FormatAdapterOptions,
+  type NoticesFileFormat,
+} from '../core/notices/pipeline';
 import { validateBlackDuckNotices } from './blackDuck';
 import { validateCycloneDxBom } from './cyclonedx';
 import { validateGenerateLicenseFileText } from './generateLicenseFile';
@@ -12,6 +17,7 @@ export function validateByFormat(
   text: string,
   options: FormatAdapterOptions = {},
 ): ValidationReport {
+  checkInput(text, FORMAT_META[format].kind); // the schema check walks the file recursively
   switch (format) {
     case 'spdx':
       return validateSpdxDocument(text);

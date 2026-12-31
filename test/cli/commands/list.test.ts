@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -34,6 +34,28 @@ describe('list', () => {
     expect(text).toContain('@sc-bar');
     expect(text).toContain('ISC');
     log.mockRestore();
+  });
+
+  it('prints names and licenses from the file as text, never as CI commands or escapes', async () => {
+    const scan = JSON.parse(
+      readFileSync('test/fixtures/notices/license-compass-scan.json', 'utf8'),
+    );
+    const bar = scan.license.packages['@sc-bar:2.0.0'];
+    bar['package name'] = '::set-output name=x::1';
+    bar.licenses = 'ISC ##vso[task.setvariable variable=x]1\x1b[2J';
+    const dir = mkdtempSync(path.join(tmpdir(), 'lc-list-'));
+    const file = path.join(dir, 'scan.json');
+    writeFileSync(file, JSON.stringify(scan));
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    await run(['list', file, '-f', 'license-compass', '--json']);
+    await run(['list', file, '-f', 'license-compass']);
+
+    const text = output(log);
+    expect(text).not.toMatch(/^\s*::|##vso\[/m);
+    expect(text).not.toContain('\x1b[2J');
+    expect(text).toContain('##vso [task.setvariable');
+    log.mockRestore();
+    rmSync(dir, { recursive: true });
   });
 
   it('filters by --search', async () => {

@@ -4,7 +4,7 @@ import { validateByFormat } from '../../validation/byFormat';
 import type { ValidationIssue, ValidationReport } from '../../validation/types';
 import { color } from '../support/color';
 import { CliError } from '../support/errors';
-import { readInputFile } from '../support/io';
+import { print, readInputFile } from '../support/io';
 import { addFormatOption, parseSectionDelimiter } from '../support/load';
 
 interface ValidateOptions {
@@ -25,16 +25,16 @@ function formatIssue(issue: ValidationIssue): string {
 }
 
 function printHumanReport(report: ValidationReport): void {
-  console.log(`${color.bold(report.format)} — checked against ${report.standard}`);
-  console.log(
+  print(`${color.bold(report.format)} — checked against ${report.standard}`);
+  print(
     report.valid
       ? color.green(`✓ valid (${report.issueCount} warning${report.issueCount === 1 ? '' : 's'})`)
       : color.red(`✗ invalid (${report.issueCount} issue${report.issueCount === 1 ? '' : 's'})`),
   );
   if (report.issues.length > 0) {
-    console.log();
+    print();
     for (const issue of report.issues) {
-      console.log(formatIssue(issue));
+      print(formatIssue(issue));
     }
   }
 }
@@ -72,7 +72,7 @@ export function registerValidateCommand(program: Command): void {
       });
 
       if (options.json) {
-        console.log(JSON.stringify(report, null, 2));
+        print(JSON.stringify(report, null, 2));
       } else {
         printHumanReport(report);
       }

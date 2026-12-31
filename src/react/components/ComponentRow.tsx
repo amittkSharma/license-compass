@@ -18,6 +18,19 @@ export interface ComponentRowProps {
 
 const NO_INFO = 'No information';
 
+/**
+ * A link from the notices file, which anyone may have written: only http(s) is a link. React 18 still runs a
+ * `javascript:` href on click, so any other URL is shown as text.
+ */
+function ExternalLink({ url }: { url: string }) {
+  if (!/^https?:\/\//i.test(url.trim())) return <>{url}</>;
+  return (
+    <a href={url} target="_blank" rel="noreferrer">
+      {url}
+    </a>
+  );
+}
+
 export function ComponentRow({
   component,
   licenseRiskMap,
@@ -105,9 +118,7 @@ export function ComponentRow({
         <div className="fnv-row__detail">
           {component.homepage && (
             <p>
-              <a href={component.homepage} target="_blank" rel="noreferrer">
-                {component.homepage}
-              </a>
+              <ExternalLink url={component.homepage} />
             </p>
           )}
           <p className="fnv-row__author">
@@ -140,9 +151,7 @@ export function ComponentRow({
                   <p className="fnv-row__license-name">{license.name || license.id || NO_INFO}</p>
                   {license.url && (
                     <p className="fnv-row__license-url">
-                      <a href={license.url} target="_blank" rel="noreferrer">
-                        {license.url}
-                      </a>
+                      <ExternalLink url={license.url} />
                     </p>
                   )}
                   {/* url and text are reported as one combined "No information" when both are

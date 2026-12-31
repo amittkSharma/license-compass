@@ -1,3 +1,4 @@
+import { parseJsonInput } from '../input';
 import type { Component, DependencyType, LicenseInfo, NoticesDocument } from '../types';
 
 interface SpdxExternalRef {
@@ -138,7 +139,8 @@ function classifyDependencyTypes(doc: SpdxDocument): Map<string, DependencyType>
  * package's normalized `NoticesDocument`.
  */
 export function parseSpdxDocument(input: string | Record<string, unknown>): NoticesDocument {
-  const doc: SpdxDocument = typeof input === 'string' ? JSON.parse(input) : (input as SpdxDocument);
+  const doc: SpdxDocument =
+    typeof input === 'string' ? (parseJsonInput(input) as SpdxDocument) : (input as SpdxDocument);
 
   const dependencyTypes = classifyDependencyTypes(doc);
 

@@ -6,6 +6,7 @@ import {
   parseLicenseCompassReport,
   parseSpdxDocument,
 } from './adapters';
+import { checkInput, inputProblem } from './input';
 import type { NoticesDocument, NoticesSource } from './types';
 
 export type NoticesFileFormat = Exclude<NoticesSource, 'unknown'>;
@@ -44,6 +45,7 @@ export function parseByFormat(
   text: string,
   options: FormatAdapterOptions = {},
 ): NoticesDocument {
+  checkInput(text, FORMAT_META[format].kind);
   switch (format) {
     case 'spdx':
       return parseSpdxDocument(text);
@@ -68,6 +70,8 @@ export function parseByFormat(
 export function checkFormatMatch(format: NoticesFileFormat, text: string): string | null {
   const meta = FORMAT_META[format];
   const looksLikeJson = /^\s*[{[]/.test(text);
+  const problem = inputProblem(text, meta.kind);
+  if (problem) return problem;
 
   if (meta.kind === 'json') {
     try {

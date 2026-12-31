@@ -1,7 +1,7 @@
 import { extname } from 'node:path';
 import { type Command, Option } from 'commander';
 import { CliError } from '../support/errors';
-import { writeOutputFile } from '../support/io';
+import { print, writeOutputFile } from '../support/io';
 import { addFormatOption, loadDocument } from '../support/load';
 import { loadRiskMapFile } from '../support/riskMap';
 
@@ -63,6 +63,6 @@ export function registerReportCommand(program: Command): void {
           : exportNoticesToJson(document, { licenseRiskMap });
 
       writeOutputFile(options.out, bytes);
-      console.log(`Wrote ${document.components.length} component(s) to ${options.out}`);
+      print(`Wrote ${document.components.length} component(s) to ${options.out}`);
     });
 }

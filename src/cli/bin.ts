@@ -1,5 +1,6 @@
 import { CommanderError } from 'commander';
 import packageJson from '../../package.json' with { type: 'json' };
+import { printableLines } from '../core/safe-text';
 import { drift } from '../node/drift';
 import { toList } from '../node/options';
 import { runProjects } from '../node/projects';
@@ -33,7 +34,8 @@ const program = buildProgram(packageJson.version, {
 program.parseAsync(process.argv).catch((err: unknown) => {
   const code = exitCodeFor(err);
   if (code !== 0) {
-    console.error(`Error: ${messageOf(err)}`);
+    // an error can quote a value from a scanned package or a notices file
+    console.error(`Error: ${printableLines(messageOf(err))}`);
     if (err instanceof CommanderError) console.error('Run license-compass --help for the options.');
   }
   process.exitCode = code;

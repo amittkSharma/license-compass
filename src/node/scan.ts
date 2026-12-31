@@ -1,13 +1,14 @@
 import { relative, resolve, sep } from 'node:path';
 import type { DependencyChain, LicenseReport } from '../core/model';
 import type { PackageManagerInfo } from '../core/package-manager';
+import { printable } from '../core/safe-text';
 import type { ScanGap } from '../core/scan-gaps';
 import { dependencyChains } from './chains';
 import { readClarificationKeys, unusedClarifications } from './clarifications';
 import { findScanGaps, type Manifest, productionPackages } from './completeness';
 import { completeScan, type ScanDirectory } from './completion';
-import { installedCopies, readPackageJson, realPath } from './fs';
-import { buildReport, withPreferredCopies } from './inventory';
+import { installedCopies, linksOutside, readPackageJson, realPath } from './fs';
+import { buildReport, NO_LICENSE_FILE, withPreferredCopies } from './inventory';
 import { detectPackageManager } from './package-manager';
 import { scanPnp } from './pnp';
 import { declaredIn, readProject } from './project';
@@ -30,6 +31,8 @@ export interface ScanResult {
   members: number;
   /** Problems that don't make the report wrong, such as a clarification that matched nothing */
   warnings: string[];
+  /** Where the dependencies are installed: the workspace root, or the project itself */
+  root: string;
   /** Why a package (by report key) is installed; undefined when that can't be told */
   why(key: string): DependencyChain | undefined;
 }
@@ -81,6 +84,8 @@ export async function scanProject(path: string, options: ScanOptions = {}): Prom
     packageManager,
     members,
   });
+  const root = workspaceRoot ?? path;
+  const linked = dropOutsideLinks(report, root);
   let chains: Map<string, DependencyChain> | undefined;
   const why = (key: string): DependencyChain | undefined => {
     // ponytail: no chains for Plug'n'Play yet (its packages live in zip archives); read .pnp.cjs if asked
@@ -97,9 +102,28 @@ export async function scanProject(path: string, options: ScanOptions = {}): Prom
     packageManager,
     gaps,
     members: members.length,
-    warnings: unusedClarifications(clarified, installed, options.excludePackages),
+    warnings: [...linked, ...unusedClarifications(clarified, installed, options.excludePackages)],
+    root,
     why,
   };
+}
+
+/**
+ * Leaves out every license file that links outside `root` (see `linksOutside`); returns a warning for each.
+ * The scanner skips such links today; this keeps it so if the scanner changes.
+ */
+export function dropOutsideLinks(report: LicenseReport, root: string): string[] {
+  const warnings: string[] = [];
+  for (const [key, entry] of Object.entries(report.license.packages)) {
+    const file = entry['license file'];
+    if (file && file !== NO_LICENSE_FILE && linksOutside(file, root)) {
+      entry['license file'] = NO_LICENSE_FILE;
+      warnings.push(
+        `Warning: ${key}: the license file ${printable(file)} is a link to a file outside the project, so it is left out`,
+      );
+    }
+  }
+  return warnings;
 }
 
 /**

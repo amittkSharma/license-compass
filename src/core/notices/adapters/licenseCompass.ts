@@ -1,4 +1,5 @@
 import { type LicenseReport, NO_INFO_FOUND, type PackageEntry } from '../../model';
+import { parseJsonInput } from '../input';
 import type { Component, NoticesDocument } from '../types';
 
 const given = (value: string | undefined): string | undefined =>
@@ -23,7 +24,7 @@ function toComponent(entry: PackageEntry): Component {
  * document. The report has no copyright lines or license texts, so those stay empty.
  */
 export function parseLicenseCompassReport(input: string | LicenseReport): NoticesDocument {
-  const report = (typeof input === 'string' ? JSON.parse(input) : input) as LicenseReport;
+  const report = (typeof input === 'string' ? parseJsonInput(input) : input) as LicenseReport;
   const path = report.license.path;
   return {
     source: 'license-compass',

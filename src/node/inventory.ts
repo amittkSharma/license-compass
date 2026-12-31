@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { type LicenseReport, NO_INFO_FOUND, type PackageEntry, reportKey } from '../core/model';
 import type { PackageManagerInfo } from '../core/package-manager';
+import { printable } from '../core/safe-text';
 import type { Manifest } from './completeness';
 import { preferredCopy, realPath, resolveInstalled, samePlaceIn } from './fs';
 import type { DeclaredDependency } from './project';
@@ -94,6 +95,18 @@ export interface InventoryInput {
   members?: Manifest[];
 }
 
+/**
+ * A package's metadata made safe to print (see safe-text.ts): it ends up in build logs, the run summary and
+ * error messages. The license file is a path the tool reads, so it is kept as it is.
+ */
+const printableEntry = (entry: PackageEntry): PackageEntry =>
+  Object.fromEntries(
+    Object.entries(entry).map(([key, value]) => [
+      key,
+      typeof value === 'string' && key !== 'license file' ? printable(value) : value,
+    ]),
+  ) as unknown as PackageEntry;
+
 /** Turns the scanner's result into the report: one entry per package, keyed `name:version`. */
 export function buildReport(input: InventoryInput): LicenseReport {
   const { path, scanned, declared, rootKey, packageManager, members = [] } = input;
@@ -110,7 +123,7 @@ export function buildReport(input: InventoryInput): LicenseReport {
     if (key === rootKey) continue;
     const downloadUrl = info.repository ? info.repository.replace('git+', '') : NO_INFO_FOUND;
     const name = provided(info.name);
-    const entry: PackageEntry = {
+    const entry = printableEntry({
       'package name': name ? name.replace(/[\\/]/g, '-') : NO_INFO_FOUND,
       licenses: normalizeLicenses(info.licenses),
       'download url': downloadUrl,
@@ -124,7 +137,7 @@ export function buildReport(input: InventoryInput): LicenseReport {
       'package version': provided(info.version) ?? NO_INFO_FOUND,
       'publisher contact information': provided(info.email) ?? downloadUrl,
       dependencyType: isDirect(key, info) ? 'direct' : 'transitive',
-    };
+    });
     packages[reportKey(entry['package name'], entry['package version'])] = entry;
   }
   return { license: { path, ...(packageManager && { packageManager }), packages } };

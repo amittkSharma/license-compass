@@ -1,5 +1,5 @@
 import { lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /**
  * Parses a JSON file; throws when it is missing or invalid. A leading byte order mark (BOM), which some Windows
@@ -25,6 +25,27 @@ export const realPath = (p: string): string => {
     return resolve(p);
   }
 };
+
+/**
+ * Whether `file` is a symbolic link to a file outside `root`, or to nothing. A package can ship a `LICENSE`
+ * that links to `~/.npmrc` or `/etc/passwd`; copying it, or quoting it in a notices file, would publish that
+ * file. Package folders themselves may be links (pnpm, `npm link`); only the file is checked.
+ */
+export function linksOutside(file: string, root: string): boolean {
+  let link: boolean;
+  try {
+    link = lstatSync(file).isSymbolicLink();
+  } catch {
+    return false; // not on disk: a file in a Yarn zip archive, which holds no links
+  }
+  if (!link) return false;
+  try {
+    const inRoot = relative(realpathSync(root), realpathSync(file));
+    return inRoot === '..' || inRoot.startsWith(`..${sep}`) || isAbsolute(inRoot);
+  } catch {
+    return true; // a link to nothing
+  }
+}
 
 /**
  * Whether node_modules is pnpm's default layout: top-level packages are symlinks into the `.pnpm`

@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import { writeOutputFile } from '../support/io';
+import { print, writeOutputFile } from '../support/io';
 import { addFormatOption, loadDocument } from '../support/load';
 
 interface ParseOptions {
@@ -28,7 +28,7 @@ export function registerParseCommand(program: Command): void {
 
       if (options.out) {
         writeOutputFile(options.out, json);
-        console.log(`Wrote ${document.components.length} component(s) to ${options.out}`);
+        print(`Wrote ${document.components.length} component(s) to ${options.out}`);
       } else {
         process.stdout.write(json);
       }

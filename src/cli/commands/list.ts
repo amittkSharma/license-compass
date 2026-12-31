@@ -13,6 +13,7 @@ import type {
   RiskTier,
 } from '../../core/notices/types';
 import { color, colorForRisk } from '../support/color';
+import { print } from '../support/io';
 import { addFormatOption, loadDocument } from '../support/load';
 import { loadRiskMapFile } from '../support/riskMap';
 import { renderTable } from '../support/table';
@@ -73,7 +74,7 @@ function printSummary(document: NoticesDocument, riskMap?: Record<string, RiskTi
   const parts = (Object.keys(RISK_LABELS) as RiskTier[])
     .filter((tier) => counts[tier] > 0)
     .map((tier) => colorForRisk(tier)(`${counts[tier]} ${RISK_LABELS[tier]}`));
-  console.log(
+  print(
     `${color.bold(String(document.components.length))} component(s)  ·  ${parts.join('  ·  ')}`,
   );
 }
@@ -131,35 +132,35 @@ export function registerListCommand(program: Command): void {
       });
 
       if (options.json) {
-        console.log(JSON.stringify(result, null, 2));
+        print(JSON.stringify(result, null, 2));
         return;
       }
 
       printSummary(document, licenseRiskMap);
       if (result.filteredCount !== document.components.length) {
-        console.log(color.dim(`${result.filteredCount} match current filters`));
+        print(color.dim(`${result.filteredCount} match current filters`));
       }
-      console.log();
+      print();
 
       for (const group of result.groups) {
         if (options.groupBy !== 'none') {
-          console.log(color.bold(`${group.key} (${group.components.length})`));
+          print(color.bold(`${group.key} (${group.components.length})`));
         }
         if (group.components.length === 0) {
-          console.log(color.dim('  (no components)'));
+          print(color.dim('  (no components)'));
         } else {
-          console.log(
+          print(
             renderTable(
               ['Package', 'Dependency', 'License', 'Risk'],
               group.components.map((c) => componentRow(c, licenseRiskMap)),
             ),
           );
         }
-        console.log();
+        print();
       }
 
       if (result.pageCount > 1) {
-        console.log(color.dim(`Page ${result.page} of ${result.pageCount}`));
+        print(color.dim(`Page ${result.page} of ${result.pageCount}`));
       }
     });
 }

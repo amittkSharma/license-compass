@@ -3,6 +3,7 @@ import { diffNotices } from '../../core/notices/diff';
 import { FORMAT_IDS, type NoticesFileFormat } from '../../core/notices/pipeline';
 import { color } from '../support/color';
 import { CliError } from '../support/errors';
+import { print } from '../support/io';
 import { loadDocument } from '../support/load';
 
 interface DiffOptions {
@@ -65,27 +66,27 @@ export function registerDiffCommand(program: Command): void {
       const diff = diffNotices(beforeDoc, afterDoc);
 
       if (options.json) {
-        console.log(JSON.stringify(diff, null, 2));
+        print(JSON.stringify(diff, null, 2));
       } else {
-        console.log(color.bold(`Added (${diff.added.length})`));
+        print(color.bold(`Added (${diff.added.length})`));
         for (const c of diff.added) {
-          console.log(color.green(`  + ${componentLine(c.name, c.version)}`));
+          print(color.green(`  + ${componentLine(c.name, c.version)}`));
         }
 
-        console.log(color.bold(`Removed (${diff.removed.length})`));
+        print(color.bold(`Removed (${diff.removed.length})`));
         for (const c of diff.removed) {
-          console.log(color.red(`  - ${componentLine(c.name, c.version)}`));
+          print(color.red(`  - ${componentLine(c.name, c.version)}`));
         }
 
-        console.log(color.bold(`Changed (${diff.changed.length})`));
+        print(color.bold(`Changed (${diff.changed.length})`));
         for (const change of diff.changed) {
           const licenseNote = change.licensesChanged ? color.yellow(' (license changed)') : '';
-          console.log(
+          print(
             `  ~ ${change.name}: ${change.before.version ?? '?'} → ${change.after.version ?? '?'}${licenseNote}`,
           );
         }
 
-        console.log(color.dim(`Unchanged: ${diff.unchanged.length}`));
+        print(color.dim(`Unchanged: ${diff.unchanged.length}`));
       }
 
       const changed = diff.added.length + diff.removed.length + diff.changed.length > 0;

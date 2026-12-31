@@ -1,3 +1,4 @@
+import { parseJsonInput } from '../input';
 import type { Component, DependencyType, LicenseInfo, NoticesDocument } from '../types';
 
 interface CycloneDxLicenseEntry {
@@ -123,7 +124,8 @@ function classifyDependencyTypes(bom: CycloneDxBom): Map<string, DependencyType>
  * normalized `NoticesDocument`.
  */
 export function parseCycloneDxBom(input: string | Record<string, unknown>): NoticesDocument {
-  const bom: CycloneDxBom = typeof input === 'string' ? JSON.parse(input) : (input as CycloneDxBom);
+  const bom: CycloneDxBom =
+    typeof input === 'string' ? (parseJsonInput(input) as CycloneDxBom) : (input as CycloneDxBom);
 
   const dependencyTypes = classifyDependencyTypes(bom);
 
