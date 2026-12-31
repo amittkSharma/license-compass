@@ -9,6 +9,8 @@ export {
   type LicenseSnapshot,
 } from './core/drift';
 export type { DependencyChain, LicenseReport, PackageEntry } from './core/model';
+// notices and SBOM files: parse SPDX, CycloneDX, Black Duck and generate-license-file output, query, diff
+export * from './core/notices';
 export type { PackageManagerInfo } from './core/package-manager';
 export {
   checkLicensePolicy,

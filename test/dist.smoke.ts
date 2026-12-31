@@ -32,8 +32,21 @@ test('both entry points load with import and with require', async () => {
   }
 });
 
-test('the core entry imports nothing from Node', () => {
-  for (const file of ['dist/index.js', 'dist/index.cjs']) {
+test('the viewer entries load with import and with require', async () => {
+  const require = createRequire(import.meta.url);
+  for (const load of [(id: string) => import(id), (id: string) => require(id)]) {
+    const core = await load(pkg.name);
+    assert.equal(typeof core.parseByFormat, 'function');
+    assert.equal(typeof (await load(`${pkg.name}/validation`)).validateByFormat, 'function');
+    assert.equal(typeof (await load(`${pkg.name}/report`)).exportNoticesToExcel, 'function');
+    assert.equal(typeof (await load(`${pkg.name}/react`)).NoticesViewer, 'function');
+  }
+  assert.ok(existsSync(join('dist', 'styles.css')), 'styles.css is missing');
+});
+
+test('the browser entries import nothing from Node', () => {
+  const entries = ['index', 'validation', 'report', 'react'];
+  for (const file of entries.flatMap((name) => [`dist/${name}.js`, `dist/${name}.cjs`])) {
     assert.doesNotMatch(
       readFileSync(file, 'utf8'),
       /["']node:|require\(["'](fs|path|os)["']\)/,

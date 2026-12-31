@@ -1,7 +1,8 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
@@ -10,7 +11,11 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "types": ["node"],
+    "types": ["node", "@testing-library/jest-dom"],
+    "paths": {
+      // the self-reference that keeps validation (and its JSON Schemas) out of the other entries
+      "license-compass/validation": ["./src/validation.ts"]
+    },
     "noEmit": true
   },
   "include": ["src", "test", "*.ts"]

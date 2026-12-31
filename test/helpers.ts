@@ -9,6 +9,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
+import { type Actions, buildProgram } from '../src/cli/program';
 
 const write = (file: string, data: unknown) =>
   writeFileSync(file, typeof data === 'string' ? data : JSON.stringify(data));
@@ -510,4 +511,10 @@ export function recordingLog() {
     warn,
     log: { info: (line: string) => info.push(line), warn: (line: string) => warn.push(line) },
   };
+}
+
+/** The CLI's command tree with the scan and drift actions replaced, for tests of the other commands. */
+export function testProgram(actions: Partial<Actions> = {}, version = '0.0.0-test') {
+  const nothing = async () => {};
+  return buildProgram(version, { scan: nothing, drift: nothing, ...actions });
 }

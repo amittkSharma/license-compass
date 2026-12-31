@@ -1,6 +1,12 @@
 import { Command } from 'commander';
 import { POLICY_PRESETS } from '../core/policy';
 import { type RunOptions, toList } from '../node/options';
+import { registerDiffCommand } from './commands/diff';
+import { registerListCommand } from './commands/list';
+import { registerParseCommand } from './commands/parse';
+import { registerReportCommand } from './commands/report';
+import { registerValidateCommand } from './commands/validate';
+import { setColorEnabled } from './support/color';
 
 /** The options as commander parses them: lists are still `;`-separated text. */
 export interface CliOptions {
@@ -108,6 +114,10 @@ export function buildProgram(version: string, actions: Actions): Command {
     .description('Write a license report for every dependency of a project (npm, Yarn and pnpm).')
     .version(version)
     .enablePositionalOptions() // so an option after "drift" is the subcommand's
+    .option(
+      '--no-color',
+      'Print no colours (they are off anyway when NO_COLOR is set, or not on a terminal)',
+    )
     .argument('[folders...]', 'The projects to scan: folders that have a package.json')
     .option('--path <folder>', 'The project to scan, if no folder is given before the options')
     .option(
@@ -160,6 +170,17 @@ export function buildProgram(version: string, actions: Actions): Command {
     .action(async (folder: string | undefined, options: CliDriftOptions) => {
       await actions.drift(folder, options);
     });
+
+  // SBOM and notices files (SPDX, CycloneDX, Black Duck, generate-license-file)
+  registerValidateCommand(program);
+  registerParseCommand(program);
+  registerListCommand(program);
+  registerReportCommand(program);
+  registerDiffCommand(program);
+  program.hook('preAction', (root) => {
+    // only ever turns colour off: without --no-color the terminal check in color.ts decides
+    if (root.opts().color === false) setColorEnabled(false);
+  });
 
   for (const command of [program, ...program.commands]) {
     command.exitOverride().configureOutput({ writeErr: () => {} }); // the caller prints errors, once

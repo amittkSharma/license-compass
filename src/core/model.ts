@@ -1,5 +1,8 @@
 import type { PackageManagerInfo } from './package-manager';
 
+/** What the report says where a package didn't provide a value. */
+export const NO_INFO_FOUND = 'No information found';
+
 /** One package in the report. The property names are the report's column titles. */
 export interface PackageEntry {
   'package name': string;

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { type LicenseReport, type PackageEntry, reportKey } from '../core/model';
+import { type LicenseReport, NO_INFO_FOUND, type PackageEntry, reportKey } from '../core/model';
 import type { PackageManagerInfo } from '../core/package-manager';
 import type { Manifest } from './completeness';
 import { preferredCopy, realPath, resolveInstalled, samePlaceIn } from './fs';
@@ -8,7 +8,7 @@ import type { DeclaredDependency } from './project';
 import { type LicenseInfo, type LicenseMap, PLACEHOLDER_PREFIX } from './scanner';
 import { readVirtualFile } from './zip';
 
-export const NO_INFO_FOUND = 'No information found';
+export { NO_INFO_FOUND };
 /** What the scanner (and the report) says when a package has no license file */
 export const NO_LICENSE_FILE = 'none';
 
